@@ -1,4 +1,4 @@
-# VilaHub
+# HubCity
 
 Mapa dos bairros, vilas e aglomerados de Belo Horizonte - MG (começa no Betânia): comércio, igrejas,
 escolas, saúde, praças, turismo e serviços, com busca, filtro por categoria e atalhos para
@@ -91,14 +91,14 @@ API (os POST enviam o email e respondem 202):
 
 ## Publicar (Fly.io)
 
-Uma máquina em São Paulo (`gru`) com um volume de 1 GB para o banco SQLite; desliga sem visitas.
+Uma máquina em Ashburn, EUA (`iad`: a Fly não oferece São Paulo) com um volume de 1 GB para o banco SQLite; desliga sem visitas.
 Arquivos: `Dockerfile`, `docker-start.sh`, `fly.toml`. No primeiro deploy o volume vazio recebe o
 `prisma/dev.db` que vai na imagem; depois o banco do volume é mantido entre deploys.
 
 ```sh
 fly auth signup                                  # ou fly auth login
 fly apps create vilahub                          # se o nome estiver em uso, troque aqui e em app no fly.toml
-fly volumes create vilahub_data --region gru --size 1
+fly volumes create vilahub_data --region iad --size 1
 grep -E "^(SMTP_USER|SMTP_PASS|NOTIFY_EMAIL)=" .env | fly secrets import
 fly deploy --ha=false                            # SQLite = uma máquina só
 ```

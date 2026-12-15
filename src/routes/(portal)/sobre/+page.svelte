@@ -5,7 +5,7 @@
 
 <PageMeta
 	title={`Sobre · ${NEIGHBORHOODS[0]}`}
-	description={`O VilaHub é o mapa da comunidade do ${NEIGHBORHOODS[0]}, em Belo Horizonte, feito pelos próprios moradores.`}
+	description={`O HubCity é o mapa da comunidade do ${NEIGHBORHOODS[0]}, em Belo Horizonte, feito pelos próprios moradores.`}
 />
 
 <main class="mx-auto min-h-dvh max-w-2xl space-y-6 bg-gray-50 p-4">
@@ -20,7 +20,7 @@
 	<section class="space-y-3 rounded-2xl bg-white p-4 text-gray-700 shadow-sm">
 		<img src="/icon-512.png" alt="" class="h-16 w-16" />
 		<p>
-			O <strong>VilaHub</strong> é o mapa da comunidade do {NEIGHBORHOODS[0]}: comércios, serviços, igrejas, praças e eventos
+			O <strong>HubCity</strong> é o mapa da comunidade do {NEIGHBORHOODS[0]}: comércios, serviços, igrejas, praças e eventos
 			do bairro, num só lugar.
 		</p>
 		<p>

@@ -1,4 +1,4 @@
-# Imagem do VilaHub para a Fly.io (ver fly.toml e "Publicar" no README).
+# Imagem do HubCity para a Fly.io (ver fly.toml e "Publicar" no README).
 FROM node:22-slim AS build
 WORKDIR /app
 # O Prisma precisa do OpenSSL.

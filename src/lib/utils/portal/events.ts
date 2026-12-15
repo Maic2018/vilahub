@@ -102,7 +102,7 @@ export function formatSuggestionEmail(event: NewEvent, placeName: string | null)
 	const startsAt = event.startsAt.toISOString();
 	const fullLocation = [event.street, event.location, addressNeighborhood(event.neighborhood)].filter(Boolean).join(' - ');
 	const lines = [
-		'Nova sugestão de evento enviada pelo mural do VilaHub.',
+		'Nova sugestão de evento enviada pelo mural do HubCity.',
 		'',
 		`Título: ${event.title}`,
 		`Data: ${formatEventDate(startsAt)}`,
@@ -117,5 +117,5 @@ export function formatSuggestionEmail(event: NewEvent, placeName: string | null)
 		`location = ${fullLocation}`,
 		`placeId = ${event.placeId ?? '(vazio)'}`
 	];
-	return { subject: `[VilaHub] Sugestão de evento: ${singleLine(event.title)}`, text: lines.join('\n') };
+	return { subject: `[HubCity] Sugestão de evento: ${singleLine(event.title)}`, text: lines.join('\n') };
 }

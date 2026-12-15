@@ -1,7 +1,7 @@
-# Fly.io: uma máquina em São Paulo com um volume para o banco SQLite.
+# Fly.io (o app e o volume mantêm o nome antigo "vilahub"): uma máquina em Ashburn (EUA, a região mais perto de BH disponível) com um volume para o banco SQLite.
 # O nome do app é escolhido no "fly launch" (vira <nome>.fly.dev).
 app = "vilahub"
-primary_region = "gru"
+primary_region = "iad"
 
 [build]
 

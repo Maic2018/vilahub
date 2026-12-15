@@ -4,7 +4,7 @@ O MVP atual faz só uma coisa: **mostra no mapa as lojas e os pontos da região*
 (lojas, lazer, pontos de encontro e serviços), com filtro por categoria e popup
 com WhatsApp e "Como chegar".
 
-Tudo abaixo existia no escopo original do VilaHub (ou como esboço no código) e
+Tudo abaixo existia no escopo original do HubCity (ou como esboço no código) e
 ficou de fora para manter o início simples. Ordem sugerida de retomada.
 
 ## 1. Cadastro de pontos pelo app
