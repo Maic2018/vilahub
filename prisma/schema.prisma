@@ -1,0 +1,107 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  // Local: file:./dev.db (no .env). Fly: file:/data/vilahub.db (no fly.toml), no volume que sobrevive ao deploy.
+  url      = env("DATABASE_URL")
+}
+
+model Place {
+  id          String   @id @default(uuid())
+  name        String
+  category    String // ver Category em src/lib/types/portal/places.ts
+  description String?
+  address     String?
+  phone       String?
+  whatsapp    String? // com DDI, ex.: 5531999999999
+  osmId       String?  @unique // ex.: node/123; permite reimportar do OpenStreetMap sem duplicar
+  latitude    Float
+  longitude   Float
+  searchText  String   @default("") // nome, descrição e endereço sem acento, para a busca na cidade toda
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  events Event[]
+  areas  PlaceArea[]
+
+  @@index([latitude, longitude])
+}
+
+model Event {
+  id          String   @id @default(uuid())
+  title       String
+  description String?
+  startsAt    DateTime
+  location    String?
+  placeId     String?
+  sourceUrl   String? // preenchido nos eventos pesquisados; posts do site não têm
+  areaId      String? // região do evento; sem ela, vale a região do local (place)
+  createdAt   DateTime @default(now())
+
+  place Place? @relation(fields: [placeId], references: [id])
+  area  Area?  @relation(fields: [areaId], references: [id])
+}
+
+// Ruas da cidade vindas do OSM (npm run import:osm). neighborhood = bairro onde está a maior parte da rua
+// (aparece na busca). Os limites servem para o mapa ampliar na rua.
+model Street {
+  id           String  @id @default(uuid())
+  name         String
+  searchName   String // nome sem acento e minúsculo, para buscar com LIKE
+  city         String
+  neighborhood String?
+  south        Float
+  west         Float
+  north        Float
+  east         Float
+
+  areas StreetArea[]
+
+  @@unique([city, name])
+  @@index([searchName])
+}
+
+// Bairros, comunidades (vilas e favelas) e aglomerados, com contorno (npm run import:osm).
+// Atualizado pelo osmId, então o id fica estável entre imports (eventos apontam para ele).
+model Area {
+  id       String  @id @default(uuid())
+  osmId    String  @unique // relation/123, way/456 ou aglomerado/<nome>
+  slug     String  @unique // usado no link: /?area=serra
+  name     String
+  kind     String // bairro | comunidade | aglomerado
+  regional String?
+  boundary String // JSON: lista de anéis, cada um [[latitude, longitude], ...]
+  south    Float
+  west     Float
+  north    Float
+  east     Float
+
+  places  PlaceArea[]
+  streets StreetArea[]
+  events  Event[]
+}
+
+// Em quais áreas cada ponto e cada rua estão (recalculado a cada import).
+model PlaceArea {
+  placeId String
+  areaId  String
+
+  place Place @relation(fields: [placeId], references: [id], onDelete: Cascade)
+  area  Area  @relation(fields: [areaId], references: [id], onDelete: Cascade)
+
+  @@id([placeId, areaId])
+  @@index([areaId])
+}
+
+model StreetArea {
+  streetId String
+  areaId   String
+
+  street Street @relation(fields: [streetId], references: [id], onDelete: Cascade)
+  area   Area   @relation(fields: [areaId], references: [id], onDelete: Cascade)
+
+  @@id([streetId, areaId])
+  @@index([areaId])
+}

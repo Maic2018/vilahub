@@ -1,0 +1,52 @@
+export type Category =
+	| 'tourism'
+	| 'store'
+	| 'food'
+	| 'service'
+	| 'health'
+	| 'education'
+	| 'religion'
+	| 'public'
+	| 'recreation'
+	| 'meeting_point';
+
+/** 'none' = tudo desmarcado: o mapa fica só com os contornos. */
+export type PlaceFilter = Category | 'all' | 'none';
+
+export interface Place {
+	id: string;
+	name: string;
+	category: Category;
+	description: string | null;
+	address: string | null;
+	phone: string | null;
+	whatsapp: string | null;
+	latitude: number;
+	longitude: number;
+	/** Bairro oficial onde o ponto está (ligação feita pelo import:osm); null = ainda não ligado. */
+	neighborhood: string | null;
+	/** Comunidade (vila/favela) ou aglomerado onde o ponto está, se estiver em uma. */
+	community: string | null;
+	/** Slug da área mais específica (comunidade, senão bairro), para o link "Lugares de ...". */
+	areaSlug: string | null;
+}
+
+/** Ponto resumido para o mapa da cidade toda (bolinha colorida): [latitude, longitude, categoria]. */
+export type PlaceDot = [latitude: number, longitude: number, category: Category];
+
+export interface MapPoint {
+	latitude: number;
+	longitude: number;
+}
+
+export interface PlaceSuggestion {
+	name: string;
+	category: Category;
+	neighborhood: string;
+	street: string;
+	detail: string | null;
+	phone: string | null;
+	description: string | null;
+	/** Local marcado no mapa com o botão direito (ou segurando o dedo). */
+	location: MapPoint | null;
+}

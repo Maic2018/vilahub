@@ -1,0 +1,71 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { formatEventDate, formatSuggestionEmail, hasHappened, isInPeriod, validateEventInput } from './events.ts';
+
+const NOW = new Date('2026-12-14T15:00:00-03:00');
+
+test('separa eventos por dia, mês e ano no fuso de BH', () => {
+	// NOW é segunda, 14/12: a semana vai de domingo, 13/12, a sábado, 19/12.
+	assert.ok(isInPeriod('2026-12-13T09:00:00-03:00', 'week', NOW), 'o domingo que passou é desta semana');
+	assert.ok(isInPeriod('2026-12-19T23:30:00-03:00', 'week', NOW), 'sábado à noite em BH ainda é esta semana');
+	assert.equal(isInPeriod('2026-12-20T00:30:00-03:00', 'week', NOW), false, 'domingo seguinte já é a próxima semana');
+	assert.equal(isInPeriod('2026-12-12T22:00:00-03:00', 'week', NOW), false, 'sábado anterior é a semana passada');
+	const saturday = new Date('2026-12-19T22:00:00-03:00');
+	assert.ok(isInPeriod('2026-12-13T10:00:00-03:00', 'week', saturday), 'no sábado, o domingo ainda é esta semana');
+	const sunday = new Date('2026-12-13T01:00:00-03:00');
+	assert.ok(isInPeriod('2026-12-19T10:00:00-03:00', 'week', sunday), 'no domingo de madrugada, a semana já começou');
+	assert.ok(isInPeriod('2026-12-01T10:00:00-03:00', 'month', NOW));
+	assert.equal(isInPeriod('2026-11-30T10:00:00-03:00', 'month', NOW), false);
+	assert.ok(isInPeriod('2026-04-11T19:00:00-03:00', 'year', NOW));
+	assert.equal(isInPeriod('2027-01-01T10:00:00-03:00', 'year', NOW), false);
+});
+
+test('marca como encerrado só o que foi antes de hoje', () => {
+	assert.ok(hasHappened('2026-12-13T09:00:00-03:00', NOW));
+	assert.equal(hasHappened('2026-12-14T09:00:00-03:00', NOW), false);
+});
+
+test('mostra o horário, exceto quando não foi informado', () => {
+	assert.match(formatEventDate('2026-04-11T19:00:00-03:00'), /19:00$/);
+	assert.doesNotMatch(formatEventDate('2026-04-11T00:00:00-03:00'), /00:00/);
+});
+
+test('valida o que qualquer pessoa envia pelo site', () => {
+	const valid = validateEventInput({ title: '  Feira  ', startsAt: '2026-12-20T10:00:00-03:00', description: '', neighborhood: 'Betânia', street: ' Rua Úrsula Paulino ' }, NOW);
+	assert.ok('data' in valid);
+	assert.equal(valid.data.title, 'Feira');
+	assert.equal(valid.data.description, null);
+	assert.equal(valid.data.street, 'Rua Úrsula Paulino');
+
+	const inBetania = { title: 'Feira', startsAt: '2026-12-20T10:00', neighborhood: 'Betânia' };
+	assert.ok('error' in validateEventInput({ ...inBetania, neighborhood: undefined }, NOW));
+	assert.ok('error' in validateEventInput({ ...inBetania, neighborhood: 'Savassi' }, NOW));
+	assert.ok('data' in validateEventInput({ ...inBetania, neighborhood: 'Betânia'.normalize('NFD') }, NOW));
+	assert.ok('error' in validateEventInput({ ...inBetania, street: 'R'.repeat(121) }, NOW));
+
+	assert.ok('error' in validateEventInput(null, NOW));
+	assert.ok('error' in validateEventInput({ title: 'ab', startsAt: '2026-12-20T10:00', neighborhood: 'Betânia' }, NOW));
+	assert.ok('error' in validateEventInput({ title: 'Feira', startsAt: 'amanhã', neighborhood: 'Betânia' }, NOW));
+	assert.ok('error' in validateEventInput({ title: 'Feira', startsAt: '2099-01-01T10:00', neighborhood: 'Betânia' }, NOW));
+	assert.ok('error' in validateEventInput({ title: 'x'.repeat(121), startsAt: '2026-12-20T10:00', neighborhood: 'Betânia' }, NOW));
+});
+
+test('monta o email de sugestão sem deixar o título quebrar o assunto', () => {
+	const email = formatSuggestionEmail(
+		{
+			title: 'Feira\r\nBcc: alguem@exemplo.com',
+			description: null,
+			startsAt: new Date('2026-12-20T10:00:00-03:00'),
+			neighborhood: 'Betânia',
+			street: 'Rua A',
+			location: 'nº 10',
+			placeId: 'abc'
+		},
+		'Parque Jacques Cousteau'
+	);
+	assert.equal(email.subject, '[VilaHub] Sugestão de evento: Feira Bcc: alguem@exemplo.com');
+	assert.match(email.text, /Ponto do mapa: Parque Jacques Cousteau/);
+	assert.match(email.text, /Data: .*20 de dezembro de 2026 · 10:00/);
+	assert.match(email.text, /startsAt = 2026-12-20T13:00:00.000Z/);
+	assert.match(email.text, /location = Rua A - nº 10 - Betânia/);
+});

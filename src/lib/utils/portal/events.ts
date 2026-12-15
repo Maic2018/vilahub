@@ -1,0 +1,121 @@
+import type { EventPeriod, NewEvent } from '$lib/types/portal/events';
+import { addressNeighborhood, optionalText, STREET_MAX_LENGTH, validateAddress } from './address.ts';
+
+const TIME_ZONE = 'America/Sao_Paulo';
+
+export const PERIODS: { key: EventPeriod; label: string }[] = [
+	{ key: 'week', label: 'Esta semana' },
+	{ key: 'month', label: 'Este mês' },
+	{ key: 'year', label: 'Este ano' }
+];
+
+const DATE_KEY_FORMAT = new Intl.DateTimeFormat('en-CA', {
+	timeZone: TIME_ZONE,
+	year: 'numeric',
+	month: '2-digit',
+	day: '2-digit'
+});
+
+// "AAAA-MM-DD" no fuso de BH: comparar prefixos resolve dia, mês e ano sem depender do fuso do servidor.
+const dateKey = (date: Date) => DATE_KEY_FORMAT.format(date);
+
+const PERIOD_KEY_LENGTH = { month: 7, year: 4 };
+const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+
+// Semana de domingo a sábado, como no calendário brasileiro, calculada sobre a data de BH
+// (não sobre o fuso do servidor).
+function weekRange(now: Date) {
+	const today = new Date(`${dateKey(now)}T00:00:00Z`);
+	const sunday = new Date(today.getTime() - today.getUTCDay() * ONE_DAY_MS); // getUTCDay(): domingo = 0
+	const saturday = new Date(sunday.getTime() + 6 * ONE_DAY_MS);
+	const isoDay = (date: Date) => date.toISOString().slice(0, 10);
+	return { start: isoDay(sunday), end: isoDay(saturday) };
+}
+
+export function isInPeriod(startsAt: string, period: EventPeriod, now = new Date()) {
+	const eventKey = dateKey(new Date(startsAt));
+	if (period === 'week') {
+		const { start, end } = weekRange(now);
+		return eventKey >= start && eventKey <= end;
+	}
+	const length = PERIOD_KEY_LENGTH[period];
+	return eventKey.slice(0, length) === dateKey(now).slice(0, length);
+}
+
+export const hasHappened = (startsAt: string, now = new Date()) => dateKey(new Date(startsAt)) < dateKey(now);
+
+const DATE_FORMAT = new Intl.DateTimeFormat('pt-BR', {
+	timeZone: TIME_ZONE,
+	weekday: 'short',
+	day: 'numeric',
+	month: 'long',
+	year: 'numeric'
+});
+const TIME_FORMAT = new Intl.DateTimeFormat('pt-BR', { timeZone: TIME_ZONE, hour: '2-digit', minute: '2-digit' });
+
+// shortcut: evento à meia-noite é tratado como "horário não informado"; criar campo próprio se virar problema.
+const UNKNOWN_TIME = '00:00';
+
+export function formatEventDate(startsAt: string) {
+	const date = new Date(startsAt);
+	const time = TIME_FORMAT.format(date);
+	const day = DATE_FORMAT.format(date);
+	return time === UNKNOWN_TIME ? day : `${day} · ${time}`;
+}
+
+export const EVENT_LIMITS = { title: 120, description: 1000, street: STREET_MAX_LENGTH, location: 200 } as const;
+const MIN_YEAR = 2000;
+const MAX_YEARS_AHEAD = 5;
+
+export function validateEventInput(input: unknown, now = new Date()): { data: NewEvent } | { error: string } {
+	if (typeof input !== 'object' || input === null) return { error: 'Dados inválidos.' };
+	const fields = input as Record<string, unknown>;
+
+	const title = optionalText(fields.title);
+	if (!title || title.length < 3) return { error: 'Informe um título com pelo menos 3 letras.' };
+	if (title.length > EVENT_LIMITS.title) return { error: `O título pode ter até ${EVENT_LIMITS.title} caracteres.` };
+
+	const description = optionalText(fields.description);
+	if (description && description.length > EVENT_LIMITS.description)
+		return { error: `A descrição pode ter até ${EVENT_LIMITS.description} caracteres.` };
+
+	const address = validateAddress(fields);
+	if ('error' in address) return { error: address.error };
+	const { neighborhood, street } = address;
+
+	const location = optionalText(fields.location);
+	if (location && location.length > EVENT_LIMITS.location)
+		return { error: `O local pode ter até ${EVENT_LIMITS.location} caracteres.` };
+
+	const startsAt = new Date(typeof fields.startsAt === 'string' ? fields.startsAt : NaN);
+	const year = startsAt.getUTCFullYear();
+	if (Number.isNaN(startsAt.getTime()) || year < MIN_YEAR || year > now.getUTCFullYear() + MAX_YEARS_AHEAD)
+		return { error: 'Informe uma data válida.' };
+
+	return { data: { title, description, startsAt, neighborhood, street, location, placeId: optionalText(fields.placeId) } };
+}
+
+// Quebras de linha no assunto viram espaço: o título vem do público e não pode injetar cabeçalhos no email.
+const singleLine = (text: string) => text.replace(/\s+/g, ' ').trim();
+
+export function formatSuggestionEmail(event: NewEvent, placeName: string | null) {
+	const startsAt = event.startsAt.toISOString();
+	const fullLocation = [event.street, event.location, addressNeighborhood(event.neighborhood)].filter(Boolean).join(' - ');
+	const lines = [
+		'Nova sugestão de evento enviada pelo mural do VilaHub.',
+		'',
+		`Título: ${event.title}`,
+		`Data: ${formatEventDate(startsAt)}`,
+		`Ponto do mapa: ${placeName ?? '-'}`,
+		`Bairro: ${event.neighborhood}`,
+		`Rua: ${event.street ?? '-'}`,
+		`Detalhe do local: ${event.location ?? '-'}`,
+		`Descrição: ${event.description ?? '-'}`,
+		'',
+		'Para publicar, cadastre em Event pelo Prisma Studio (npm run studio):',
+		`startsAt = ${startsAt}`,
+		`location = ${fullLocation}`,
+		`placeId = ${event.placeId ?? '(vazio)'}`
+	];
+	return { subject: `[VilaHub] Sugestão de evento: ${singleLine(event.title)}`, text: lines.join('\n') };
+}

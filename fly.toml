@@ -1,0 +1,29 @@
+# Fly.io: uma máquina em São Paulo com um volume para o banco SQLite.
+# O nome do app é escolhido no "fly launch" (vira <nome>.fly.dev).
+app = "vilahub"
+primary_region = "gru"
+
+[build]
+
+[env]
+  DATABASE_URL = "file:/data/vilahub.db"
+  # A Fly termina o HTTPS na frente; o app lê o protocolo deste cabeçalho.
+  PROTOCOL_HEADER = "x-forwarded-proto"
+  PORT = "3000"
+
+[[mounts]]
+  source = "vilahub_data"
+  destination = "/data"
+
+[http_service]
+  internal_port = 3000
+  force_https = true
+  # Desliga sem visitas e liga na próxima (uns segundos): paga só o tempo ligado.
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+[[vm]]
+  memory = "512mb"
+  cpu_kind = "shared"
+  cpus = 1

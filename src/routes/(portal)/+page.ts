@@ -1,0 +1,30 @@
+import { error } from '@sveltejs/kit';
+import type { AreaDetail, AreaListItem, AreaOutline } from '$lib/types/portal/areas';
+import type { Place, PlaceDot } from '$lib/types/portal/places';
+import type { Street } from '$lib/types/portal/streets';
+import { DEFAULT_AREA, WHOLE_CITY_SLUG } from '$lib/utils/portal/areas';
+import type { PageLoad } from './$types';
+
+// /?area=vila-estrela abre a área; /?area=bh, a cidade toda (pontos carregados conforme o mapa mexe).
+export const load: PageLoad = async ({ fetch, url }) => {
+	const slug = url.searchParams.get('area') ?? DEFAULT_AREA;
+	const wholeCity = slug === WHOLE_CITY_SLUG;
+	const area = encodeURIComponent(slug);
+
+	async function get<T>(path: string): Promise<T> {
+		const response = await fetch(path);
+		if (response.status === 404) error(404, 'Bairro ou comunidade não encontrado.');
+		if (!response.ok) error(502, 'Não foi possível carregar o mapa.');
+		return response.json();
+	}
+
+	const [areas, outlines, detail, places, streets, dots] = await Promise.all([
+		get<AreaListItem[]>('/api/portal/areas'),
+		wholeCity ? get<AreaOutline[]>('/api/portal/areas?outlines=1') : [],
+		wholeCity ? null : get<AreaDetail>(`/api/portal/areas/${area}`),
+		wholeCity ? [] : get<Place[]>(`/api/portal/places?area=${area}`),
+		wholeCity ? [] : get<Street[]>(`/api/portal/streets?area=${area}`),
+		wholeCity ? get<PlaceDot[]>('/api/portal/places?dots=1') : []
+	]);
+	return { slug, areas, outlines, area: detail, places, streets, dots };
+};

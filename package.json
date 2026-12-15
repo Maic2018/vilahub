@@ -1,0 +1,41 @@
+{
+	"name": "vilahub",
+	"private": true,
+	"version": "0.0.1",
+	"type": "module",
+	"scripts": {
+		"dev": "vite dev",
+		"build": "vite build",
+		"preview": "vite preview",
+		"prepare": "svelte-kit sync || echo ''",
+		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+		"db:setup": "prisma migrate dev && npm run import:osm && prisma db seed && npm run import:events -- scripts/events-bh-2026-12.json scripts/events-research",
+		"studio": "prisma studio",
+		"test": "node --test \"src/**/*.test.ts\" \"scripts/**/*.test.ts\"",
+		"import:osm": "node scripts/import-osm.ts",
+		"import:events": "node scripts/import-events.ts"
+	},
+	"devDependencies": {
+		"@sveltejs/adapter-node": "^5.5.0",
+		"@sveltejs/kit": "^2.57.0",
+		"@sveltejs/vite-plugin-svelte": "^7.0.0",
+		"@tailwindcss/vite": "^4.2.2",
+		"@types/leaflet": "^1.9.20",
+		"@types/node": "^22.20.8",
+		"@types/nodemailer": "^8.0.2",
+		"prisma": "^6.19.3",
+		"svelte": "^5.55.2",
+		"svelte-check": "^4.4.6",
+		"tailwindcss": "^4.2.2",
+		"typescript": "^6.0.2",
+		"vite": "^8.0.7"
+	},
+	"dependencies": {
+		"@prisma/client": "^6.19.3",
+		"leaflet": "^1.9.4",
+		"nodemailer": "^10.6.7"
+	},
+	"prisma": {
+		"seed": "node prisma/seed.ts"
+	}
+}

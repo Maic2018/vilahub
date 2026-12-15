@@ -1,0 +1,61 @@
+<script lang="ts">
+	import type { Category, Place, PlaceFilter } from '$lib/types/portal/places';
+	import { CATEGORIES } from '$lib/utils/portal/places';
+
+	interface Props {
+		/** Só a categoria importa: serve para pontos completos e para as bolinhas da cidade toda. */
+		places: Pick<Place, 'category'>[];
+		filter: PlaceFilter;
+	}
+
+	let { places, filter = $bindable() }: Props = $props();
+
+	// Fechado mostra só a primeira linha de filtros para o cabeçalho não cobrir o mapa.
+	const COLLAPSED_COUNT = 3;
+	let expanded = $state(false);
+
+	const options = $derived(
+		[
+			{ key: 'all' as PlaceFilter, label: 'Todos', count: places.length },
+			...(Object.keys(CATEGORIES) as Category[]).map((category) => ({
+				key: category as PlaceFilter,
+				label: `${CATEGORIES[category].emoji} ${CATEGORIES[category].label}`,
+				count: places.filter((place) => place.category === category).length
+			}))
+		].filter((option) => option.key === 'all' || option.key === filter || option.count > 0)
+	);
+	const shownOptions = $derived(
+		expanded ? options : options.filter((option, index) => index < COLLAPSED_COUNT || option.key === filter)
+	);
+	const hiddenCount = $derived(options.length - shownOptions.length);
+</script>
+
+<nav class="mt-3 flex flex-wrap gap-2" aria-label="Categorias">
+	{#each shownOptions as option (option.key)}
+		<button
+			type="button"
+			// Clicar no filtro já marcado desmarca tudo.
+			onclick={() => (filter = filter === option.key ? 'none' : option.key)}
+			aria-pressed={filter === option.key}
+			class={[
+				'rounded-full border px-3 py-1.5 text-sm font-medium transition-colors',
+				filter === option.key
+					? 'border-indigo-600 bg-indigo-600 text-white'
+					: 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
+			]}
+		>
+			{option.label} <span class="opacity-70">{option.count}</span>
+		</button>
+	{/each}
+
+	{#if expanded || hiddenCount > 0}
+		<button
+			type="button"
+			onclick={() => (expanded = !expanded)}
+			aria-expanded={expanded}
+			class="rounded-full px-3 py-1.5 text-sm font-medium text-indigo-600 hover:bg-indigo-50"
+		>
+			{expanded ? 'Menos ▴' : `+${hiddenCount} filtros ▾`}
+		</button>
+	{/if}
+</nav>

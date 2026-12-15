@@ -1,0 +1,270 @@
+<script lang="ts">
+	import { goto } from '$app/navigation';
+	import type { Place, PlaceDot, PlaceFilter } from '$lib/types/portal/places';
+	import type { Street } from '$lib/types/portal/streets';
+	import { CITY } from '$lib/utils/portal/address';
+	import { AREA_KINDS, DEFAULT_AREA, WHOLE_CITY_NAME, WHOLE_CITY_SLUG, inArea } from '$lib/utils/portal/areas';
+	import { isOnStreet, matchesSearch } from '$lib/utils/portal/places';
+	import { areaPath } from '$lib/utils/portal/seo';
+	import type { PageProps } from './$types';
+	import AreaPicker from './(components)/AreaPicker.svelte';
+	import CategoryFilter from './(components)/CategoryFilter.svelte';
+	import PlacePanel, { type PlacePanelState } from './(components)/PlacePanel.svelte';
+	import PageMeta from './(components)/PageMeta.svelte';
+	import PlacesMap, { type MapView } from './(components)/PlacesMap.svelte';
+	import StreetCombobox from './(components)/StreetCombobox.svelte';
+
+	let { data }: PageProps = $props();
+	let street = $state('');
+	let selectedStreet = $state<Street | null>(null);
+	let filter = $state<PlaceFilter>('all');
+	let search = $state('');
+	let placePanel = $state<PlacePanelState | null>(null);
+	let headerHeight = $state(0);
+
+	// Cidade toda: milhares de pontos. Só carrega os da região visível (perto o bastante) ou os da busca.
+	const CITY_POINTS_MIN_ZOOM = 15;
+	const MIN_CITY_SEARCH_LENGTH = 2;
+	const SEARCH_DELAY_MS = 300;
+	const CITY_CENTER: [number, number] = [-19.9167, -43.9345];
+	const CITY_RADIUS_METERS = 25_000;
+	const AREA_RADIUS_METERS = 5_000;
+
+	const isWholeCity = $derived(data.slug === WHOLE_CITY_SLUG);
+	const area = $derived(data.area);
+	const areaName = $derived(area?.name ?? WHOLE_CITY_NAME);
+	// "Voltar para" da cidade toda: a última área aberta neste navegador (na primeira visita, a padrão).
+	const LAST_AREA_KEY = 'vilahub:last-area';
+	let lastAreaSlug = $state(DEFAULT_AREA);
+	const lastArea = $derived(data.areas.find((candidate) => candidate.slug === lastAreaSlug) ?? data.areas.find((candidate) => candidate.slug === DEFAULT_AREA));
+
+	$effect(() => {
+		// localStorage pode estar bloqueado (aba anônima, cookies desligados): aí fica a área padrão.
+		try {
+			if (area) localStorage.setItem(LAST_AREA_KEY, area.slug);
+			else lastAreaSlug = localStorage.getItem(LAST_AREA_KEY) ?? DEFAULT_AREA;
+		} catch {
+			// Sem armazenamento: segue com a padrão.
+		}
+	});
+
+	let mapView = $state<MapView | null>(null);
+	let viewPlaces = $state<Place[]>([]);
+	let searchResults = $state<Place[]>([]);
+	const citySearch = $derived(isWholeCity && search.trim().length >= MIN_CITY_SEARCH_LENGTH);
+	const zoomedIn = $derived((mapView?.zoom ?? 0) >= CITY_POINTS_MIN_ZOOM);
+
+	$effect(() => {
+		const view = mapView;
+		if (!isWholeCity || !view || view.zoom < CITY_POINTS_MIN_ZOOM) {
+			viewPlaces = [];
+			return;
+		}
+		const bounds = [view.south, view.west, view.north, view.east].map((value) => value.toFixed(5)).join(',');
+		return request(`bounds=${bounds}`, (found) => (viewPlaces = found));
+	});
+
+	$effect(() => {
+		const query = search.trim();
+		if (!citySearch) {
+			searchResults = [];
+			return;
+		}
+		return request(new URLSearchParams({ q: query }).toString(), (found) => (searchResults = found), SEARCH_DELAY_MS);
+	});
+
+	// Pedido cancelável: mexer no mapa (ou digitar) de novo cancela o anterior.
+	function request(params: string, done: (found: Place[]) => void, delay = 0) {
+		const controller = new AbortController();
+		const timer = setTimeout(async () => {
+			try {
+				const response = await fetch(`/api/portal/places?${params}`, { signal: controller.signal });
+				if (response.ok) done(await response.json());
+			} catch {
+				// Cancelado ou sem conexão: fica o que já estava no mapa.
+			}
+		}, delay);
+		return () => {
+			clearTimeout(timer);
+			controller.abort();
+		};
+	}
+
+	// Rua escolhida na lista: o mapa amplia nela, mesmo sem pontos.
+	const focusedStreet = $derived(selectedStreet?.name === street ? selectedStreet : null);
+	const places = $derived(isWholeCity ? (citySearch ? searchResults : viewPlaces) : data.places);
+	const matchingPlaces = $derived(
+		places.filter((place) => isOnStreet(place, street) && (citySearch || matchesSearch(place, search)))
+	);
+	const visiblePlaces = $derived(matchingPlaces.filter((place) => filter === 'all' || place.category === filter));
+	// Cidade toda com o mapa afastado: todos os pontos como bolinhas (respeitando o filtro de categoria).
+	const showDots = $derived(isWholeCity && !zoomedIn && !citySearch && !focusedStreet);
+	const dots = $derived<PlaceDot[]>(showDots ? data.dots.filter(([, , category]) => filter === 'all' || category === filter) : []);
+	const categoryCounts = $derived(showDots ? data.dots.map(([, , category]) => ({ category })) : matchingPlaces);
+
+	type Box = { south: number; west: number; north: number; east: number };
+	const corners = (box: Box): [number, number][] => [
+		[box.south, box.west],
+		[box.north, box.east]
+	];
+	const cityFrame = $derived.by((): [number, number][] => {
+		const points = data.outlines.flatMap((outline) => outline.rings.flat());
+		if (!points.length) return [];
+		const latitudes = points.map(([latitude]) => latitude);
+		const longitudes = points.map(([, longitude]) => longitude);
+		return corners({ south: Math.min(...latitudes), west: Math.min(...longitudes), north: Math.max(...latitudes), east: Math.max(...longitudes) });
+	});
+
+	// O que o mapa enquadra. Na cidade toda não depende dos pontos da tela, senão cada carga puxaria o mapa.
+	const frame = $derived.by((): [number, number][] => {
+		if (focusedStreet) {
+			// Rua longa que atravessa vários bairros: dentro da área escolhida, enquadra só o trecho dela.
+			if (!area || !data.streets.some((candidate) => candidate.name === focusedStreet.name)) return corners(focusedStreet);
+			const clipped: Box = {
+				south: Math.max(focusedStreet.south, area.south),
+				west: Math.max(focusedStreet.west, area.west),
+				north: Math.min(focusedStreet.north, area.north),
+				east: Math.min(focusedStreet.east, area.east)
+			};
+			return corners(clipped.south < clipped.north && clipped.west < clipped.east ? clipped : focusedStreet);
+		}
+		if (isWholeCity) return citySearch ? visiblePlaces.map((place): [number, number] => [place.latitude, place.longitude]) : cityFrame;
+		const points = visiblePlaces.map((place): [number, number] => [place.latitude, place.longitude]);
+		// Sem filtros, o enquadramento inclui a área inteira, não só os pontos.
+		return area && !search && !street && (filter === 'all' || filter === 'none') ? [...points, ...corners(area)] : points;
+	});
+
+	const home = $derived(
+		area
+			? { center: [(area.south + area.north) / 2, (area.west + area.east) / 2] as [number, number], radiusMeters: AREA_RADIUS_METERS }
+			: { center: CITY_CENTER, radiusMeters: CITY_RADIUS_METERS }
+	);
+
+	const chooseArea = (slug: string) => goto(slug === DEFAULT_AREA ? '/' : `/?area=${slug}`);
+
+	const emptyMessage = $derived.by(() => {
+		if (filter === 'none') return 'Nenhuma categoria marcada: toque em Todos ou numa categoria para ver os pontos.';
+		if (focusedStreet) return `Nenhum ponto cadastrado na ${focusedStreet.name}.`;
+		if (showDots) return dots.length ? 'Aproxime o mapa ou clique numa bolinha para ver os detalhes dos pontos.' : 'Nenhum ponto nesta categoria.';
+		return 'Nenhum ponto encontrado.';
+	});
+</script>
+
+<PageMeta
+	title={`${isWholeCity ? 'Belo Horizonte' : areaName} · Mapa da comunidade`}
+	description={isWholeCity
+		? 'Mapa dos bairros, vilas e aglomerados de Belo Horizonte: comércios, serviços, restaurantes, igrejas, praças e eventos. Feito pela comunidade.'
+		: `Mapa ${inArea(areaName)}, em Belo Horizonte: comércios, serviços, restaurantes, igrejas, praças e eventos. Feito pela comunidade.`}
+/>
+
+<svelte:window onkeydown={(event) => event.key === 'Escape' && (placePanel = null)} />
+
+<div class="relative h-dvh w-full">
+	<PlacesMap
+		areas={isWholeCity ? data.outlines : area ? [area] : []}
+		onareaclick={isWholeCity ? chooseArea : undefined}
+		{visiblePlaces}
+		{dots}
+		{frame}
+		{home}
+		topPadding={headerHeight}
+		onsuggestedit={(place) => (placePanel = { mode: 'edit', place })}
+		pickedPoint={placePanel?.mode === 'new' ? (placePanel.location ?? null) : null}
+		onpickpoint={(location) => (placePanel = { mode: 'new', place: null, location })}
+		onviewchange={(view) => (mapView = view)}
+	/>
+
+	<header class="pointer-events-none absolute inset-x-0 top-0 z-[1000] p-3">
+		<div
+			bind:clientHeight={headerHeight}
+			class="pointer-events-auto mx-auto max-w-3xl rounded-2xl bg-white/95 p-4 shadow-lg backdrop-blur"
+		>
+			<div class="flex items-start justify-between gap-3">
+				<div class="min-w-0 flex-1">
+					<p class="text-xs font-medium tracking-wide text-indigo-600 uppercase">
+						{area ? AREA_KINDS[area.kind].label : 'Cidade'}
+						<span class="font-normal tracking-normal text-gray-400 normal-case">· VilaHub</span>
+					</p>
+					<AreaPicker areas={data.areas} value={data.slug} onchoose={chooseArea} />
+					<p class="text-sm text-gray-500">
+						{[area?.regional, CITY].filter(Boolean).join(' · ')} ·
+						<a
+							href={isWholeCity ? (lastArea && lastArea.slug !== DEFAULT_AREA ? `/?area=${lastArea.slug}` : '/') : `/?area=${WHOLE_CITY_SLUG}`}
+							class="font-medium text-indigo-600 hover:underline"
+						>
+							{isWholeCity ? `Voltar para ${lastArea?.name ?? 'o mapa'}` : 'Ver toda BH'}
+						</a>
+					</p>
+				</div>
+
+				<div class="flex shrink-0 gap-2">
+					<a
+						href={`/mural?area=${data.slug}`}
+						aria-label="Mural de eventos"
+						class="rounded-full border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50"
+					>
+						📅<span class="hidden sm:inline"> Mural</span>
+					</a>
+					<button
+						type="button"
+						onclick={() => (placePanel = { mode: 'new', place: null })}
+						aria-label="Sugerir ponto"
+						class="rounded-full bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-700"
+					>
+						➕ <span class="sm:hidden">Ponto</span><span class="hidden sm:inline">Sugerir ponto</span>
+					</button>
+				</div>
+			</div>
+
+			<div class="mt-3 flex gap-2">
+				<input
+					type="search"
+					bind:value={search}
+					placeholder={isWholeCity ? 'Buscar em toda BH' : 'Buscar empresa ou serviço'}
+					aria-label="Buscar empresa ou serviço"
+					class="min-w-0 flex-1 rounded-full border border-gray-300 px-4 py-2 text-sm focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600 focus:outline-none"
+				/>
+				<div class="w-36 shrink-0 sm:w-64">
+					<StreetCombobox
+						streets={data.streets}
+						bind:value={street}
+						onselect={(chosen) => {
+							selectedStreet = chosen;
+							// Rua de fora da área: abre a cidade toda (a rua escolhida continua valendo).
+							if (!isWholeCity && !data.streets.some((candidate) => candidate.name === chosen.name)) goto(`/?area=${WHOLE_CITY_SLUG}`);
+						}}
+						label="Buscar rua"
+						placeholder="Rua"
+						inputClass="w-full rounded-full border border-gray-300 bg-white px-4 py-2 text-sm focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600 focus:outline-none"
+					/>
+				</div>
+			</div>
+
+			<CategoryFilter places={categoryCounts} bind:filter />
+
+			{#if visiblePlaces.length === 0}
+				<p class="mt-2 text-sm text-gray-500">{emptyMessage}</p>
+			{/if}
+		</div>
+	</header>
+
+	<nav aria-label="Mais" class="absolute bottom-6 left-3 z-[1000] flex gap-2">
+		{#each [{ href: area ? areaPath(area.slug) : '/lugares', label: '📋 Lista' }, { href: '/sobre', label: 'ℹ️ Sobre' }, { href: '/contato', label: '💬 Fale conosco' }] as link (link.label)}
+			<a
+				href={link.href}
+				class="rounded-full bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-lg ring-1 ring-black/5 hover:bg-gray-50"
+			>
+				{link.label}
+			</a>
+		{/each}
+	</nav>
+
+	{#if placePanel}
+		<aside
+			aria-label="Sugerir ponto"
+			class="absolute inset-x-0 bottom-0 z-[1100] max-h-[85dvh] overflow-y-auto rounded-t-2xl bg-white p-4 shadow-2xl sm:inset-x-auto sm:top-3 sm:right-3 sm:bottom-3 sm:max-h-none sm:w-96 sm:rounded-2xl"
+		>
+			<PlacePanel {places} streets={data.streets} bind:panel={placePanel} onclose={() => (placePanel = null)} />
+		</aside>
+	{/if}
+</div>

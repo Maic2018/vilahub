@@ -1,0 +1,21 @@
+import type { AreaKind } from '$lib/types/portal/areas';
+
+/** Área aberta quando ninguém escolheu outra (o projeto nasceu no Betânia). */
+export const DEFAULT_AREA = 'betania';
+/** Slug especial: cidade inteira, sem filtro de área. */
+export const WHOLE_CITY_SLUG = 'bh';
+export const WHOLE_CITY_NAME = 'Toda BH';
+
+export const AREA_KINDS: Record<AreaKind, { label: string; plural: string; color: string }> = {
+	aglomerado: { label: 'Aglomerado', plural: 'Aglomerados', color: '#ea580c' },
+	comunidade: { label: 'Comunidade', plural: 'Comunidades', color: '#f97316' },
+	bairro: { label: 'Bairro', plural: 'Bairros', color: '#4f46e5' }
+};
+
+export const isAreaKind = (kind: string): kind is AreaKind => Object.hasOwn(AREA_KINDS, kind);
+
+/** "no Betânia", "na Vila Estrela", "no Aglomerado da Serra" — para textos e SEO. */
+export function inArea(name: string): string {
+	const feminine = /^(vila|comunidade|favela|ocupação|pedreira|cabana|serra|pampulha|floresta|lagoinha|gameleira)\b/i.test(name);
+	return `${feminine ? 'na' : 'no'} ${name}`;
+}
