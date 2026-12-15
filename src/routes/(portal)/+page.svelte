@@ -17,7 +17,8 @@
 	let { data }: PageProps = $props();
 	let street = $state('');
 	let selectedStreet = $state<Street | null>(null);
-	let filter = $state<PlaceFilter>('all');
+	// Começa desmarcado: o mapa abre limpo, só com os contornos, até escolher uma categoria ou buscar.
+	let filter = $state<PlaceFilter>('none');
 	let search = $state('');
 	let placePanel = $state<PlacePanelState | null>(null);
 	let headerHeight = $state(0);
@@ -96,7 +97,9 @@
 	const matchingPlaces = $derived(
 		places.filter((place) => isOnStreet(place, street) && (citySearch || matchesSearch(place, search)))
 	);
-	const visiblePlaces = $derived(matchingPlaces.filter((place) => filter === 'all' || place.category === filter));
+	// Buscando (nome ou rua) com tudo desmarcado, mostra os resultados de todas as categorias.
+	const shownFilter = $derived<PlaceFilter>(filter === 'none' && (search.trim() || street) ? 'all' : filter);
+	const visiblePlaces = $derived(matchingPlaces.filter((place) => shownFilter === 'all' || place.category === shownFilter));
 	// Cidade toda com o mapa afastado: todos os pontos como bolinhas (respeitando o filtro de categoria).
 	const showDots = $derived(isWholeCity && !zoomedIn && !citySearch && !focusedStreet);
 	const dots = $derived<PlaceDot[]>(showDots ? data.dots.filter(([, , category]) => filter === 'all' || category === filter) : []);
@@ -143,7 +146,7 @@
 	const chooseArea = (slug: string) => goto(slug === DEFAULT_AREA ? '/' : `/?area=${slug}`);
 
 	const emptyMessage = $derived.by(() => {
-		if (filter === 'none') return 'Nenhuma categoria marcada: toque em Todos ou numa categoria para ver os pontos.';
+		if (shownFilter === 'none') return 'Escolha Todos ou uma categoria (ou busque um nome ou rua) para ver os pontos.';
 		if (focusedStreet) return `Nenhum ponto cadastrado na ${focusedStreet.name}.`;
 		if (showDots) return dots.length ? 'Aproxime o mapa ou clique numa bolinha para ver os detalhes dos pontos.' : 'Nenhum ponto nesta categoria.';
 		return 'Nenhum ponto encontrado.';

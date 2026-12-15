@@ -1,5 +1,6 @@
-import type { EventPeriod, NewEvent } from '$lib/types/portal/events';
+import type { CommunityEvent, EventPeriod, NewEvent } from '$lib/types/portal/events';
 import { addressNeighborhood, optionalText, STREET_MAX_LENGTH, validateAddress } from './address.ts';
+import { normalizeText } from './places.ts';
 
 const TIME_ZONE = 'America/Sao_Paulo';
 
@@ -40,6 +41,16 @@ export function isInPeriod(startsAt: string, period: EventPeriod, now = new Date
 	}
 	const length = PERIOD_KEY_LENGTH[period];
 	return eventKey.slice(0, length) === dateKey(now).slice(0, length);
+}
+
+/** Busca do mural: todas as palavras, sem acento, em título, descrição, local, lugar ou área ("funk serra"). */
+export function matchesEventSearch(
+	event: Pick<CommunityEvent, 'title' | 'description' | 'location' | 'place' | 'area'>,
+	search: string
+) {
+	const words = normalizeText(search).split(/\s+/).filter(Boolean);
+	const text = normalizeText([event.title, event.description, event.location, event.place?.name, event.area?.name].filter(Boolean).join(' '));
+	return words.every((word) => text.includes(word));
 }
 
 export const hasHappened = (startsAt: string, now = new Date()) => dateKey(new Date(startsAt)) < dateKey(now);

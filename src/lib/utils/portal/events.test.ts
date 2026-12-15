@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { formatEventDate, formatSuggestionEmail, hasHappened, isInPeriod, validateEventInput } from './events.ts';
+import { formatEventDate, formatSuggestionEmail, hasHappened, isInPeriod, matchesEventSearch, validateEventInput } from './events.ts';
 
 const NOW = new Date('2026-12-14T15:00:00-03:00');
 
@@ -68,4 +68,13 @@ test('monta o email de sugestão sem deixar o título quebrar o assunto', () => 
 	assert.match(email.text, /Data: .*20 de dezembro de 2026 · 10:00/);
 	assert.match(email.text, /startsAt = 2026-12-20T13:00:00.000Z/);
 	assert.match(email.text, /location = Rua A - nº 10 - Betânia/);
+});
+
+test('busca do mural: todas as palavras, sem acento, em qualquer campo', () => {
+	const event = { title: 'Baile da Comunidade', description: 'Funk e pagode', location: 'Quadra', place: null, area: { slug: 'aglomerado-da-serra', name: 'Aglomerado da Serra' } };
+	assert.ok(matchesEventSearch(event, ''), 'busca vazia mostra tudo');
+	assert.ok(matchesEventSearch(event, '  FUNK  serra '), 'palavras em campos diferentes, maiúsculas e espaços');
+	assert.ok(matchesEventSearch({ ...event, title: 'Feira de Natal' }, 'natal feira'), 'ordem não importa');
+	assert.ok(matchesEventSearch({ ...event, title: 'Missa na Praça' }, 'praca'), 'sem acento');
+	assert.equal(matchesEventSearch(event, 'funk barreiro'), false, 'todas as palavras precisam aparecer');
 });

@@ -3,7 +3,7 @@
 	import type { EventPeriod } from '$lib/types/portal/events';
 	import { CITY } from '$lib/utils/portal/address';
 	import { WHOLE_CITY_NAME, WHOLE_CITY_SLUG, inArea } from '$lib/utils/portal/areas';
-	import { PERIODS, formatEventDate, hasHappened, isInPeriod } from '$lib/utils/portal/events';
+	import { PERIODS, formatEventDate, hasHappened, isInPeriod, matchesEventSearch } from '$lib/utils/portal/events';
 	import { page } from '$app/state';
 	import { eventJsonLd, jsonLdScript } from '$lib/utils/portal/seo';
 	import type { PageProps } from './$types';
@@ -19,10 +19,15 @@
 
 	const upcomingEvents = $derived(data.events.filter((event) => !hasHappened(event.startsAt)));
 	let period = $state<EventPeriod>('month');
+	let search = $state('');
 
-	const visibleEvents = $derived(data.events.filter((event) => isInPeriod(event.startsAt, period)));
+	// As abas contam só o que bate com a busca.
+	const matchingEvents = $derived(data.events.filter((event) => matchesEventSearch(event, search)));
+	const visibleEvents = $derived(matchingEvents.filter((event) => isInPeriod(event.startsAt, period)));
 	const emptyMessage = $derived(
-		{ week: 'Nenhum evento esta semana.', month: 'Nenhum evento este mês.', year: 'Nenhum evento este ano.' }[period]
+		search.trim()
+			? `Nenhum evento com "${search.trim()}" ${{ week: 'esta semana', month: 'este mês', year: 'este ano' }[period]}.`
+			: { week: 'Nenhum evento esta semana.', month: 'Nenhum evento este mês.', year: 'Nenhum evento este ano.' }[period]
 	);
 </script>
 
@@ -47,6 +52,14 @@
 		<a href="/?area={data.slug}" class="shrink-0 text-sm font-medium text-indigo-600 hover:underline">← Mapa</a>
 	</header>
 
+	<input
+		type="search"
+		bind:value={search}
+		placeholder="Buscar evento: funk, feira, Natal, show..."
+		aria-label="Buscar evento"
+		class="w-full rounded-full border border-gray-300 bg-white px-4 py-2 text-sm focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600 focus:outline-none"
+	/>
+
 	<nav class="flex gap-2">
 		{#each PERIODS as option (option.key)}
 			<button
@@ -61,7 +74,7 @@
 			>
 				{option.label}
 				<span class="opacity-70">
-					{data.events.filter((event) => isInPeriod(event.startsAt, option.key)).length}
+					{matchingEvents.filter((event) => isInPeriod(event.startsAt, option.key)).length}
 				</span>
 			</button>
 		{/each}
