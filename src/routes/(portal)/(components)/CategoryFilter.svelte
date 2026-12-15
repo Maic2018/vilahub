@@ -1,22 +1,28 @@
 <script lang="ts">
-	import type { Category, Place, PlaceFilter } from '$lib/types/portal/places';
+	import type { Category, Occasion, PlaceFilter } from '$lib/types/portal/places';
+	import { OCCASIONS } from '$lib/utils/portal/occasions';
 	import { CATEGORIES } from '$lib/utils/portal/places';
 
 	interface Props {
-		/** Só a categoria importa: serve para pontos completos e para as bolinhas da cidade toda. */
-		places: Pick<Place, 'category'>[];
+		/** Só categoria e ocasiões importam: serve para pontos completos e para as bolinhas da cidade toda. */
+		places: { category: Category; occasions: Occasion[] }[];
 		filter: PlaceFilter;
 	}
 
 	let { places, filter = $bindable() }: Props = $props();
 
-	// Fechado mostra só a primeira linha de filtros para o cabeçalho não cobrir o mapa.
-	const COLLAPSED_COUNT = 3;
+	// Fechado mostra Todos e as ocasiões; as categorias ficam no "+N filtros" para o cabeçalho não cobrir o mapa.
+	const COLLAPSED_COUNT = 1 + Object.keys(OCCASIONS).length;
 	let expanded = $state(false);
 
 	const options = $derived(
 		[
 			{ key: 'all' as PlaceFilter, label: 'Todos', count: places.length },
+			...(Object.keys(OCCASIONS) as Occasion[]).map((occasion) => ({
+				key: occasion as PlaceFilter,
+				label: `${OCCASIONS[occasion].emoji} ${OCCASIONS[occasion].label}`,
+				count: places.filter((place) => place.occasions.includes(occasion)).length
+			})),
 			...(Object.keys(CATEGORIES) as Category[]).map((category) => ({
 				key: category as PlaceFilter,
 				label: `${CATEGORIES[category].emoji} ${CATEGORIES[category].label}`,

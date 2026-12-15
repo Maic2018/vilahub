@@ -9,6 +9,7 @@
 	import type { PageProps } from './$types';
 	import AreaPicker from './(components)/AreaPicker.svelte';
 	import CategoryFilter from './(components)/CategoryFilter.svelte';
+	import { OCCASIONS, matchesPlaceFilter, occasionFromSearch, placeOccasions } from '$lib/utils/portal/occasions';
 	import PlacePanel, { type PlacePanelState } from './(components)/PlacePanel.svelte';
 	import PageMeta from './(components)/PageMeta.svelte';
 	import PlacesMap, { type MapView } from './(components)/PlacesMap.svelte';
@@ -99,11 +100,24 @@
 	);
 	// Buscando (nome ou rua) com tudo desmarcado, mostra os resultados de todas as categorias.
 	const shownFilter = $derived<PlaceFilter>(filter === 'none' && (search.trim() || street) ? 'all' : filter);
-	const visiblePlaces = $derived(matchingPlaces.filter((place) => shownFilter === 'all' || place.category === shownFilter));
+	const visiblePlaces = $derived(
+		matchingPlaces.filter((place) => matchesPlaceFilter({ category: place.category, occasions: placeOccasions(place) }, shownFilter))
+	);
 	// Cidade toda com o mapa afastado: todos os pontos como bolinhas (respeitando o filtro de categoria).
 	const showDots = $derived(isWholeCity && !zoomedIn && !citySearch && !focusedStreet);
-	const dots = $derived<PlaceDot[]>(showDots ? data.dots.filter(([, , category]) => filter === 'all' || category === filter) : []);
-	const categoryCounts = $derived(showDots ? data.dots.map(([, , category]) => ({ category })) : matchingPlaces);
+	const dots = $derived<PlaceDot[]>(
+		showDots ? data.dots.filter(([, , category, occasions = []]) => matchesPlaceFilter({ category, occasions }, filter)) : []
+	);
+	const categoryCounts = $derived(
+		showDots
+			? data.dots.map(([, , category, occasions = []]) => ({ category, occasions }))
+			: matchingPlaces.map((place) => ({ category: place.category, occasions: placeOccasions(place) }))
+	);
+	// "lugar pra date", "rolê": sugere a ocasião (a busca por nome continua valendo).
+	const suggestedOccasion = $derived.by(() => {
+		const occasion = occasionFromSearch(search);
+		return occasion && occasion !== filter ? occasion : null;
+	});
 
 	type Box = { south: number; west: number; north: number; east: number };
 	const corners = (box: Box): [number, number][] => [
@@ -243,9 +257,22 @@
 				</div>
 			</div>
 
+			{#if suggestedOccasion}
+				<button
+					type="button"
+					onclick={() => {
+						filter = suggestedOccasion;
+						search = '';
+					}}
+					class="mt-2 rounded-full bg-pink-50 px-3 py-1.5 text-sm font-medium text-pink-700 hover:bg-pink-100"
+				>
+					{OCCASIONS[suggestedOccasion].emoji} Ver lugares: {OCCASIONS[suggestedOccasion].label.toLowerCase()}
+				</button>
+			{/if}
+
 			<CategoryFilter places={categoryCounts} bind:filter />
 
-			{#if visiblePlaces.length === 0}
+			{#if visiblePlaces.length === 0 && !suggestedOccasion}
 				<p class="mt-2 text-sm text-gray-500">{emptyMessage}</p>
 			{/if}
 		</div>

@@ -11,7 +11,7 @@ export type PlaceWithAreas = Awaited<ReturnType<typeof findPlaces>>[number];
 
 export const findAllPlaces = () => findPlaces({});
 
-export const findPlaceDots = () => prisma.place.findMany({ select: { latitude: true, longitude: true, category: true } });
+export const findPlaceDots = () => prisma.place.findMany({ select: { latitude: true, longitude: true, category: true, description: true } });
 
 export const findPlacesInArea = (areaId: string) => findPlaces({ areas: { some: { areaId } } });
 

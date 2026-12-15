@@ -14,6 +14,7 @@ import {
 import { getAreaRow } from '$api/api/portal/(services)/areas';
 import type { Category, Place, PlaceDot } from '$lib/types/portal/places';
 import { sendSuggestion } from '$lib/server/suggestions';
+import { placeOccasions } from '$lib/utils/portal/occasions';
 import { optionalText } from '$lib/utils/portal/address';
 import {
 	formatPlaceChangeEmail,
@@ -60,7 +61,12 @@ const round = (value: number) => Math.round(value * 1e5) / 1e5;
 export const listPlaceDots = async (): Promise<PlaceDot[]> =>
 	(await findPlaceDots())
 		.filter((dot): dot is typeof dot & { category: Category } => isKnownCategory(dot.category))
-		.map((dot) => [round(dot.latitude), round(dot.longitude), dot.category]);
+		.map((dot): PlaceDot => {
+			const occasions = placeOccasions(dot);
+			return occasions.length
+				? [round(dot.latitude), round(dot.longitude), dot.category, occasions]
+				: [round(dot.latitude), round(dot.longitude), dot.category];
+		});
 
 export const listAreaPlaces = async (slug: string) => toPlaces(await findPlacesInArea((await getAreaRow(slug)).id));
 

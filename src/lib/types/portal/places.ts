@@ -10,8 +10,11 @@ export type Category =
 	| 'recreation'
 	| 'meeting_point';
 
+/** Para que serve o lugar (date, noite...), deduzido do tipo do ponto: ver utils/portal/occasions. */
+export type Occasion = 'date' | 'night' | 'kids';
+
 /** 'none' = tudo desmarcado: o mapa fica só com os contornos. */
-export type PlaceFilter = Category | 'all' | 'none';
+export type PlaceFilter = Category | Occasion | 'all' | 'none';
 
 export interface Place {
 	id: string;
@@ -31,8 +34,8 @@ export interface Place {
 	areaSlug: string | null;
 }
 
-/** Ponto resumido para o mapa da cidade toda (bolinha colorida): [latitude, longitude, categoria]. */
-export type PlaceDot = [latitude: number, longitude: number, category: Category];
+/** Ponto resumido para o mapa da cidade toda (bolinha colorida); ocasiões só quando houver (JSON menor). */
+export type PlaceDot = [latitude: number, longitude: number, category: Category, occasions?: Occasion[]];
 
 export interface MapPoint {
 	latitude: number;
