@@ -3,6 +3,8 @@
 	import { page } from '$app/state';
 	import SantaPeek from '$lib/components/SantaPeek.svelte';
 	import MobileTabBar from '$lib/components/MobileTabBar.svelte';
+	import InstallHint from '$lib/components/InstallHint.svelte';
+	import { tabReset } from '$lib/components/tabReset.svelte';
 
 	let { children } = $props();
 
@@ -24,7 +26,14 @@
 	<meta name="apple-mobile-web-app-status-bar-style" content="default" />
 </svelte:head>
 
-{@render children()}
+<!-- Aba da barra de baixo tocada: a página recomeça do zero. -->
+{#key tabReset.count}
+	{@render children()}
+{/key}
+
+{#if route.startsWith('/(portal)')}
+	<InstallHint />
+{/if}
 
 {#if tabBar}
 	<!-- Espaço no fim da página para a barra fixa não cobrir o conteúdo. -->

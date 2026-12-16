@@ -1,33 +1,29 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { WHOLE_CITY_SLUG } from '$lib/utils/portal/areas';
-	import { areaPath, muralPath } from '$lib/utils/portal/seo';
+	import { goto } from '$app/navigation';
+	import { tabReset } from './tabReset.svelte';
 
-	// Barra de baixo no app instalado no celular (no navegador fica escondida), igual em todas as páginas do portal. `area` mantém o bairro aberto nos links;
-	// no mapa, `onsuggest` abre o formulário ali mesmo; nas outras páginas, o + leva ao mapa já com ele aberto.
+	// Barra de baixo no app instalado no celular (no navegador fica escondida), igual em todas as páginas do portal.
+	// Mapa, Lugares e Mural levam sempre ao começo (BH toda, sem filtros), como as abas de um app.
+	// `area` só serve ao +: no mapa, `onsuggest` abre o formulário ali mesmo; nas outras páginas, leva ao mapa do bairro com ele aberto.
 	let { area: slug = null, onsuggest }: { area?: string | null; onsuggest?: () => void } = $props();
-	// Páginas sem bairro (mural geral, Sobre...): os links voltam ao último bairro visto, não à BH toda.
-	const LAST_AREA_KEY = 'mundalera:last-area';
-	let lastArea = $state<string | null>(null);
-	$effect(() => {
-		try {
-			if (slug) localStorage.setItem(LAST_AREA_KEY, slug);
-			lastArea = slug ?? localStorage.getItem(LAST_AREA_KEY);
-		} catch {
-			lastArea = slug;
-		}
-	});
-	// A cidade toda é o padrão do mapa: links sem bairro.
-	const current = $derived(slug ?? lastArea);
-	const area = $derived(current === WHOLE_CITY_SLUG ? null : current);
+	const area = $derived(slug === WHOLE_CITY_SLUG ? null : slug);
 
 	let moreOpen = $state(false);
 	const route = $derived(page.route.id ?? '');
-	const mapHref = $derived(area ? `/?area=${area}` : '/');
 	const tabs = $derived([
-		{ href: mapHref, icon: '🗺️', label: 'Mapa', current: route === '/(portal)' },
-		{ href: area ? areaPath(area) : '/lugares', icon: '📋', label: 'Lugares', current: route.startsWith('/(portal)/lugar') }
+		{ href: '/', icon: '🗺️', label: 'Mapa', current: route === '/(portal)' },
+		{ href: '/lugares', icon: '📋', label: 'Lugares', current: route.startsWith('/(portal)/lugar') }
 	]);
+
+	// Mesmo já estando na página, a aba recomeça do zero: navega e depois monta a página de novo.
+	function restart(event: MouseEvent, href: string) {
+		if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
+		event.preventDefault();
+		moreOpen = false;
+		goto(href).then(() => tabReset.count++);
+	}
 	const moreLinks = [
 		{ href: '/sobre', label: 'ℹ️ Sobre o Mundalera' },
 		{ href: '/contato', label: '💬 Fale conosco' }
@@ -54,7 +50,7 @@
 	class="z-[1200] hidden shrink-0 items-end justify-around border-t border-gray-200 bg-white px-1 pt-1.5 pb-[max(0.4rem,env(safe-area-inset-bottom))] max-sm:app:flex"
 >
 	{#each tabs as tab (tab.label)}
-		<a href={tab.href} aria-current={tab.current ? 'page' : undefined} class="tab">
+		<a href={tab.href} onclick={(event) => restart(event, tab.href)} aria-current={tab.current ? 'page' : undefined} class="tab">
 			<span class="tab-icon">{tab.icon}</span>{tab.label}
 		</a>
 	{/each}
@@ -70,9 +66,9 @@
 			<span class="plus">+</span>Sugerir
 		</button>
 	{:else}
-		<a href="{mapHref}{area ? '&' : '?'}sugerir=1" class="tab"><span class="plus">+</span>Sugerir</a>
+		<a href={area ? `/?area=${area}&sugerir=1` : '/?sugerir=1'} class="tab"><span class="plus">+</span>Sugerir</a>
 	{/if}
-	<a href={area ? muralPath(area) : '/mural'} aria-current={(route.startsWith('/(portal)/mural') || route.startsWith('/(portal)/evento')) ? 'page' : undefined} class="tab">
+	<a href="/mural" onclick={(event) => restart(event, '/mural')} aria-current={(route.startsWith('/(portal)/mural') || route.startsWith('/(portal)/evento')) ? 'page' : undefined} class="tab">
 		<span class="tab-icon">📅</span>Mural
 	</a>
 	<button type="button" onclick={() => (moreOpen = !moreOpen)} aria-expanded={moreOpen} aria-current={moreCurrent ? 'page' : undefined} class="tab">
