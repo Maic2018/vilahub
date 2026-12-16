@@ -128,9 +128,10 @@
 						<div class="mt-3 flex flex-wrap items-center gap-2">
 							<a
 								href="/api/portal/events/{event.id}/agenda.ics"
+								title="Abre o app de agenda do celular (iPhone ou Android). No computador, baixa um arquivo que abre no Outlook ou no Calendário."
 								class="rounded-full bg-indigo-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-indigo-700"
 							>
-								📅 Salvar na agenda
+								📱 Agenda do celular
 							</a>
 							<a
 								href={googleCalendarUrl(event, new URL(muralPath(event.area?.slug ?? WHOLE_CITY_SLUG), page.url.origin).href)}
