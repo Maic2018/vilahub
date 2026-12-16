@@ -86,9 +86,9 @@
 		</select>
 	</label>
 
-	<AddressFields {streets} {areas} bind:neighborhood bind:street />
+	<AddressFields {streets} {areas} bind:neighborhood bind:street streetRequired={!place && !location} />
 	<p class="-mt-1 text-xs text-gray-500">
-		Trabalha em casa e não quer mostrar o endereço? Deixe a rua em branco: fica só o bairro e o contato.
+		Trabalha em casa e não quer mostrar o endereço? Coloque só a rua e deixe o número em branco.
 	</p>
 
 	<div class="grid grid-cols-2 gap-3">

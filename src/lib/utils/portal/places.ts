@@ -56,7 +56,6 @@ export function validatePlaceSuggestion(input: unknown): { data: PlaceSuggestion
 
 	const address = validateAddress(fields);
 	if ('error' in address) return { error: address.error };
-	// Sem rua vale: quem trabalha em casa pode não querer expor o endereço e marcar só o bairro.
 	const { neighborhood, street } = address;
 
 	const detail = optionalText(fields.detail);
@@ -69,6 +68,9 @@ export function validatePlaceSuggestion(input: unknown): { data: PlaceSuggestion
 
 	const location = validLocation(fields.location);
 	if (location === undefined) return { error: 'Local do mapa inválido.' };
+	// O número é opcional (quem trabalha em casa não precisa expor a casa), mas sem rua nem local marcado
+	// não dá para pôr o pino no mapa.
+	if (!street && !location) return { error: 'Informe a rua. O número pode ficar em branco.' };
 
 	return {
 		data: { name, category, neighborhood, street, detail, phone, description, location }
@@ -109,7 +111,8 @@ export function streetAt(streets: Street[], { latitude, longitude }: MapPoint) {
 	return best;
 }
 
-export function formatPlaceSuggestionEmail(place: PlaceSuggestion) {
+/** streetCenter: meio da rua informada, para o pino quando não há número nem local marcado. */
+export function formatPlaceSuggestionEmail(place: PlaceSuggestion, streetCenter: MapPoint | null = null) {
 	const address = [place.street, place.detail].filter(Boolean).join(', ');
 	const mapsSearch = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([address, place.neighborhood, CITY.replace(' · ', ' - ')].filter(Boolean).join(', '))}`;
 	const lines = [
@@ -118,7 +121,7 @@ export function formatPlaceSuggestionEmail(place: PlaceSuggestion) {
 		`Nome: ${place.name}`,
 		`Categoria: ${CATEGORIES[place.category].label}`,
 		`Bairro: ${place.neighborhood}`,
-		`Endereço: ${address || '- (sem endereço: só o bairro, para não expor o local)'}`,
+		`Endereço: ${address || '-'}${place.street && !place.detail ? ' (sem número: não quer expor o local)' : ''}`,
 		`Telefone/WhatsApp: ${place.phone ?? '-'}`,
 		`Descrição: ${place.description ?? '-'}`,
 		'',
@@ -132,7 +135,13 @@ export function formatPlaceSuggestionEmail(place: PlaceSuggestion) {
 					'(marcado no mapa por quem sugeriu; confira no link)',
 					`https://www.google.com/maps/search/?api=1&query=${place.location.latitude},${place.location.longitude}`
 				]
-			: ['latitude/longitude: abra o link abaixo, clique com o botão direito no local e copie as coordenadas.', mapsSearch])
+			: streetCenter && !place.detail
+				? [
+						`latitude = ${streetCenter.latitude.toFixed(6)}`,
+						`longitude = ${streetCenter.longitude.toFixed(6)}`,
+						'(meio da rua, sem número: o pino não marca a casa de ninguém)'
+					]
+				: ['latitude/longitude: abra o link abaixo, clique com o botão direito no local e copie as coordenadas.', mapsSearch])
 	];
 	return { subject: `[Mundalera] Sugestão de ponto: ${place.name.replace(/\s+/g, ' ')}`, text: lines.join('\n') };
 }

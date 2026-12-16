@@ -51,9 +51,13 @@ body {
 	@apply bg-gray-50 text-gray-900 antialiased;
 }
 
-/* Mapa em tons mais calmos: os pontos e os contornos dos bairros é que devem chamar a atenção. */
+/*
+ * Mapa em tons mais calmos: os pontos e os contornos dos bairros é que devem chamar a atenção.
+ * Cada filtro (date, noite, crianças, categorias) troca o tom pela variável --tiles-filter (ver moods.ts).
+ */
 .leaflet-tile-pane {
-	filter: saturate(0.45) brightness(1.03) contrast(0.96);
+	filter: var(--tiles-filter, saturate(0.45) brightness(1.03) contrast(0.96));
+	transition: filter 0.6s ease;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Category, Occasion, PlaceFilter } from '$lib/types/portal/places';
+	import type { Mood } from '$lib/utils/portal/moods';
 	import { OCCASIONS } from '$lib/utils/portal/occasions';
 	import { CATEGORIES } from '$lib/utils/portal/places';
 
@@ -7,9 +8,11 @@
 		/** Só categoria e ocasiões importam: serve para pontos completos e para as bolinhas da cidade toda. */
 		places: { category: Category; occasions: Occasion[] }[];
 		filter: PlaceFilter;
+		/** Clima do filtro marcado: o botão marcado usa a cor dele. */
+		mood?: Mood | null;
 	}
 
-	let { places, filter = $bindable() }: Props = $props();
+	let { places, filter = $bindable(), mood = null }: Props = $props();
 
 	// Fechado mostra Todos e as ocasiões; as categorias ficam no "+N filtros" para o cabeçalho não cobrir o mapa.
 	const COLLAPSED_COUNT = 1 + Object.keys(OCCASIONS).length;
@@ -43,11 +46,14 @@
 			// Clicar no filtro já marcado desmarca tudo.
 			onclick={() => (filter = filter === option.key ? 'none' : option.key)}
 			aria-pressed={filter === option.key}
+			style:background-color={filter === option.key ? mood?.accent : undefined}
+			style:border-color={filter === option.key ? mood?.accent : undefined}
+			style:color={filter === option.key ? mood?.onAccent : undefined}
 			class={[
 				'rounded-full border px-3 py-1.5 text-sm font-medium transition-colors',
 				filter === option.key
 					? 'border-indigo-600 bg-indigo-600 text-white'
-					: 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
+					: 'border-gray-200 bg-white/80 text-gray-700 hover:bg-white'
 			]}
 		>
 			{option.label} <span class="opacity-70">{option.count}</span>

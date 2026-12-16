@@ -11,6 +11,7 @@ import {
 	searchPlaces,
 	type PlaceWithAreas
 } from '$api/api/portal/(repositories)/places';
+import { findStreetByName } from '$api/api/portal/(repositories)/streets';
 import { getAreaRow } from '$api/api/portal/(services)/areas';
 import type { Category, Place, PlaceDot } from '$lib/types/portal/places';
 import { sendSuggestion } from '$lib/server/suggestions';
@@ -102,7 +103,11 @@ export async function suggestPlace(input: unknown, clientAddress: string) {
 
 	const fields = input as Record<string, unknown>;
 	const placeId = optionalText(fields.placeId);
-	if (!placeId) return sendSuggestion(formatPlaceSuggestionEmail(result.data), clientAddress);
+	if (!placeId) {
+		const street = !result.data.location && result.data.street ? await findStreetByName(result.data.street) : null;
+		const streetCenter = street && { latitude: (street.south + street.north) / 2, longitude: (street.west + street.east) / 2 };
+		return sendSuggestion(formatPlaceSuggestionEmail(result.data, streetCenter), clientAddress);
+	}
 
 	const current = await findPlaceById(placeId);
 	if (!current || !hasKnownCategory(current)) error(400, 'Ponto não encontrado.');

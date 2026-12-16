@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Category } from '$lib/types/portal/places';
 	import { AREA_KINDS, inArea } from '$lib/utils/portal/areas';
-	import { CATEGORIES } from '$lib/utils/portal/places';
+	import { CATEGORIES, matchesSearch } from '$lib/utils/portal/places';
 	import { categoryAnchor, muralPath } from '$lib/utils/portal/seo';
 	import type { PageProps } from './$types';
 	import BrandMark from '../../(components)/BrandMark.svelte';
@@ -16,6 +16,10 @@
 			.map((category) => ({ category, places: data.places.filter((place) => place.category === category) }))
 			.filter((group) => group.places.length)
 	);
+
+	let search = $state('');
+	const active = $derived(search.trim().length > 0);
+	const found = $derived(active ? data.places.filter((place) => matchesSearch(place, search)) : []);
 </script>
 
 <PageMeta
@@ -39,7 +43,31 @@
 		</p>
 	</header>
 
-	<div class="space-y-3">
+	{#if data.places.length}
+		<input
+			type="search"
+			bind:value={search}
+			placeholder={`Buscar ${inArea(area.name)}: nome, rua ou serviço`}
+			aria-label={`Buscar lugar ${inArea(area.name)}`}
+			class="w-full rounded-full border border-gray-200 bg-white px-4 py-2.5 text-sm focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600 focus:outline-none"
+		/>
+	{/if}
+
+	{#if active}
+		<section aria-live="polite" class="space-y-2">
+			<h2 class="font-semibold text-gray-900">Resultados <span class="font-normal text-gray-400">{found.length}</span></h2>
+			{#if found.length}
+				<PlaceLinks places={found} withContext />
+			{:else}
+				<p class="rounded-2xl bg-white p-4 text-sm text-gray-500 shadow-sm">
+					Nada com "{search.trim()}" {inArea(area.name)}. <a href="/lugares" class="font-medium text-indigo-600 hover:underline">Buscar na cidade toda</a>.
+				</p>
+			{/if}
+		</section>
+	{/if}
+
+	<!-- Com busca, as categorias só saem da tela: continuam no HTML para o Google. -->
+	<div class={['space-y-3', active && 'hidden']}>
 		{#each groups as { category, places } (category)}
 			<!-- Fechado só na tela: a lista continua no HTML, então o Google lê os links mesmo assim. -->
 			<details id={categoryAnchor(category)} class="group rounded-2xl bg-white shadow-sm">

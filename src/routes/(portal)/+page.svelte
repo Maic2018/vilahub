@@ -4,6 +4,7 @@
 	import type { Street } from '$lib/types/portal/streets';
 	import { AREA_KINDS, DEFAULT_AREA, WHOLE_CITY_NAME, WHOLE_CITY_SLUG, inArea } from '$lib/utils/portal/areas';
 	import { isOnStreet, matchesSearch } from '$lib/utils/portal/places';
+	import { moodFor } from '$lib/utils/portal/moods';
 	import { areaPath, muralPath } from '$lib/utils/portal/seo';
 	import type { PageProps } from './$types';
 	import AreaPicker from './(components)/AreaPicker.svelte';
@@ -22,6 +23,8 @@
 	let filter = $state<PlaceFilter>('none');
 	let search = $state('');
 	let placePanel = $state<PlacePanelState | null>(null);
+	// Clima do filtro marcado (date, noite, crianças, categoria): cores do topo e do mapa.
+	const mood = $derived(moodFor(filter));
 	let headerHeight = $state(0);
 
 	// Cidade toda: milhares de pontos. Só carrega os da região visível (perto o bastante) ou os da busca.
@@ -176,7 +179,7 @@
 
 <svelte:window onkeydown={(event) => event.key === 'Escape' && (placePanel = null)} />
 
-<div class="relative h-dvh w-full">
+<div class="relative h-dvh w-full" style:--tiles-filter={mood?.tiles}>
 	<PlacesMap
 		areas={isWholeCity ? data.outlines : area ? [area] : []}
 		onareaclick={isWholeCity ? chooseArea : undefined}
@@ -194,6 +197,7 @@
 	<header class="pointer-events-none absolute inset-x-0 top-0 z-[1000] p-3">
 		<div
 			bind:clientHeight={headerHeight}
+			style:background={mood?.card}
 			class="pointer-events-auto mx-auto max-w-3xl rounded-2xl bg-white/95 p-4 shadow-xl ring-1 shadow-gray-900/10 ring-gray-900/5 backdrop-blur"
 		>
 			<div class="flex items-start justify-between gap-3">
@@ -277,7 +281,7 @@
 				</button>
 			{/if}
 
-			<CategoryFilter places={categoryCounts} bind:filter />
+			<CategoryFilter places={categoryCounts} bind:filter {mood} />
 
 			{#if visiblePlaces.length === 0 && !suggestedOccasion}
 				<p class="mt-2 text-sm text-gray-500">{emptyMessage}</p>

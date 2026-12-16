@@ -61,14 +61,17 @@ test('valida a sugestão de ponto e monta o email', () => {
 	assert.match(email.text, /google\.com\/maps\/search\/\?api=1&query=Rua%20%C3%9Arsula%20Paulino%2C%2045%2C%20Bet%C3%A2nia%2C%20Belo%20Horizonte%20-%20MG/);
 });
 
-test('aceita ponto sem rua: fica só o bairro, para não expor endereço residencial', () => {
-	const valid = validatePlaceSuggestion({ name: 'Bolos da Ana', category: 'food', neighborhood: 'Betânia', street: ' ', phone: '31999990000' });
+test('rua é obrigatória, número não: sem número o pino vai no meio da rua', () => {
+	const homeBusiness = { name: 'Bolos da Ana', category: 'food', neighborhood: 'Betânia', street: 'Rua Meca', phone: '31999990000' };
+	assert.ok('error' in validatePlaceSuggestion({ ...homeBusiness, street: ' ' }), 'sem rua e sem local marcado');
+	const markedOnMap = validatePlaceSuggestion({ ...homeBusiness, street: '', location: { latitude: -19.96, longitude: -43.99 } });
+	assert.ok('data' in markedOnMap, 'local marcado no mapa dispensa a rua');
+
+	const valid = validatePlaceSuggestion(homeBusiness);
 	assert.ok('data' in valid);
-	assert.equal(valid.data.street, null);
-	const { text } = formatPlaceSuggestionEmail(valid.data);
-	assert.match(text, /Endereço: - \(sem endereço/);
-	assert.match(text, /address = \(deixe vazio\)/);
-	assert.match(text, /query=Bet%C3%A2nia%2C%20Belo%20Horizonte%20-%20MG$/);
+	const { text } = formatPlaceSuggestionEmail(valid.data, { latitude: -19.9601234, longitude: -43.9905678 });
+	assert.match(text, /Endereço: Rua Meca \(sem número/);
+	assert.match(text, /latitude = -19\.960123\nlongitude = -43\.990568\n\(meio da rua/);
 });
 
 test('local marcado no mapa vai com as coordenadas no email', () => {
