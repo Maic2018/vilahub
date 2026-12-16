@@ -3,6 +3,8 @@
 	import type { Place } from '$lib/types/portal/places';
 	import { CATEGORIES, directionsLink, whatsappLink } from '$lib/utils/portal/places';
 	import { placePath } from '$lib/utils/portal/seo';
+	import { placeShareText } from '$lib/utils/portal/share';
+	import ShareButton from './ShareButton.svelte';
 
 	interface Props {
 		place: Place;
@@ -84,6 +86,11 @@
 				<a href="tel:{phoneDigits}" class="action bg-indigo-600 text-white">📞 Ligar</a>
 			{/if}
 			<a href={directionsLink(place)} target="_blank" rel="noopener" class="action bg-gray-100 text-gray-800">🧭 Como chegar</a>
+			<ShareButton
+				title={place.name}
+				text={placeShareText(place, location.origin + placePath(place))}
+				class="rounded-full bg-magenta px-4 py-[0.55rem] text-sm font-bold whitespace-nowrap text-white"
+			/>
 			<a href={placePath(place)} class="action bg-gray-100 text-gray-800">Ver página</a>
 		</div>
 

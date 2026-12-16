@@ -12,6 +12,8 @@
 	import BrandMark from '../../(components)/BrandMark.svelte';
 	import PageMeta from '../../(components)/PageMeta.svelte';
 	import EventForm from '../(components)/EventForm.svelte';
+	import ShareButton from '../../(components)/ShareButton.svelte';
+	import { eventShareText } from '$lib/utils/portal/share';
 
 	let { data }: PageProps = $props();
 
@@ -136,6 +138,11 @@
 							>
 								📅 Salvar no Google Agenda
 							</a>
+							<ShareButton
+								title={event.title}
+								text={eventShareText(event, page.url.origin + eventPath(event))}
+								class="rounded-full border border-gray-300 bg-white px-3 py-1.5 text-xs font-bold text-gray-700 hover:bg-gray-100"
+							/>
 						</div>
 					{/if}
 					{#if event.sourceUrl}

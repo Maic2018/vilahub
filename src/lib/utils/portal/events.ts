@@ -91,11 +91,12 @@ export function eventDateParts(startsAt: string, now = new Date()) {
 }
 
 const LONG_DATE_FORMAT = new Intl.DateTimeFormat('pt-BR', { timeZone: TIME_ZONE, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+const LONG_DATE_NO_YEAR = new Intl.DateTimeFormat('pt-BR', { timeZone: TIME_ZONE, weekday: 'long', day: 'numeric', month: 'long' });
 
-/** "terça-feira, 16 de dezembro de 2026, às 10h" (sem horário conhecido, só a data). */
-export function eventLongDate(startsAt: string) {
+/** "terça-feira, 16 de dezembro de 2026, às 10h" (sem horário conhecido, só a data). Sem o ano: para mensagens. */
+export function eventLongDate(startsAt: string, { year = true } = {}) {
 	const { time } = eventDateParts(startsAt);
-	const date = LONG_DATE_FORMAT.format(new Date(startsAt));
+	const date = (year ? LONG_DATE_FORMAT : LONG_DATE_NO_YEAR).format(new Date(startsAt));
 	return time ? `${date}, às ${time}` : date;
 }
 

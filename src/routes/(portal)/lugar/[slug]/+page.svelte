@@ -7,6 +7,9 @@
 	import BrandMark from '../../(components)/BrandMark.svelte';
 	import PageMeta from '../../(components)/PageMeta.svelte';
 	import PlaceLinks from '../../(components)/PlaceLinks.svelte';
+	import ShareButton from '../../(components)/ShareButton.svelte';
+	import MiniMap from '../../(components)/MiniMap.svelte';
+	import { placeShareText } from '$lib/utils/portal/share';
 
 	let { data }: PageProps = $props();
 
@@ -14,11 +17,6 @@
 	const category = $derived(CATEGORIES[place.category]);
 	const areaName = $derived(place.community ?? place.neighborhood);
 	const backLink = $derived(place.areaSlug ? `${areaPath(place.areaSlug)}#${categoryAnchor(place.category)}` : '/lugares');
-	// ~150 m em volta do ponto no mapa incorporado do OpenStreetMap (sem JavaScript nosso).
-	const MAP_SPAN = 0.0015;
-	const mapUrl = $derived(
-		`https://www.openstreetmap.org/export/embed.html?bbox=${place.longitude - MAP_SPAN},${place.latitude - MAP_SPAN},${place.longitude + MAP_SPAN},${place.latitude + MAP_SPAN}&layer=mapnik&marker=${place.latitude},${place.longitude}`
-	);
 </script>
 
 <PageMeta
@@ -61,9 +59,17 @@
 					WhatsApp
 				</a>
 			{/if}
+			<ShareButton
+				title={place.name}
+				text={placeShareText(place, page.url.origin + placePath(place))}
+				class="rounded-full bg-magenta px-4 py-2 text-white hover:brightness-110"
+			/>
 		</div>
 
-		<iframe title={`Mapa: ${place.name}`} src={mapUrl} loading="lazy" class="h-64 w-full rounded-xl border-0"></iframe>
+		<!-- Outro lugar (links de "Outros lugares"): mapa novo, centrado nele. -->
+		{#key place.id}
+			<MiniMap latitude={place.latitude} longitude={place.longitude} label={place.name} color={category.color} emoji={category.emoji} />
+		{/key}
 
 		<p class="text-xs text-gray-500">
 			Informação errada ou o lugar fechou? <a href={place.areaSlug ? `/?area=${place.areaSlug}` : "/?area=bh"} class="text-indigo-600 hover:underline">Abra o mapa</a>, clique no ponto e

@@ -7,6 +7,8 @@
 	import type { PageProps } from './$types';
 	import BrandMark from '../../(components)/BrandMark.svelte';
 	import PageMeta from '../../(components)/PageMeta.svelte';
+	import ShareButton from '../../(components)/ShareButton.svelte';
+	import { eventShareText } from '$lib/utils/portal/share';
 
 	let { data }: PageProps = $props();
 
@@ -85,6 +87,13 @@
 					<a href={googleCalendarUrl(event, url)} target="_blank" rel="noopener" class="rounded-full bg-indigo-600 px-4 py-2 text-white hover:bg-indigo-700">
 						📅 Salvar no Google Agenda
 					</a>
+				{/if}
+				{#if !past}
+					<ShareButton
+						title={event.title}
+						text={eventShareText(event, url)}
+						class="rounded-full bg-magenta px-4 py-2 font-semibold text-white hover:brightness-110"
+					/>
 				{/if}
 				{#if event.sourceUrl}
 					<a href={event.sourceUrl} target="_blank" rel="noopener" class="rounded-full border border-gray-300 px-4 py-2 text-gray-700 hover:bg-gray-50">
