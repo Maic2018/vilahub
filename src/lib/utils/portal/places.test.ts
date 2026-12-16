@@ -56,7 +56,7 @@ test('valida a sugestão de ponto e monta o email', () => {
 	assert.ok('error' in validatePlaceSuggestion(null));
 
 	const email = formatPlaceSuggestionEmail(valid.data);
-	assert.equal(email.subject, '[HubCity] Sugestão de ponto: Padaria Pão Bom');
+	assert.equal(email.subject, '[Mundarela] Sugestão de ponto: Padaria Pão Bom');
 	assert.match(email.text, /address = Rua Úrsula Paulino, 45/);
 	assert.match(email.text, /google\.com\/maps\/search\/\?api=1&query=Rua%20%C3%9Arsula%20Paulino%2C%2045%2C%20Bet%C3%A2nia%2C%20Belo%20Horizonte%20-%20MG/);
 });

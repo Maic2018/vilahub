@@ -200,7 +200,7 @@
 				<div class="min-w-0 flex-1">
 					<p class="text-xs font-medium tracking-wide text-indigo-600 uppercase">
 						{area ? AREA_KINDS[area.kind].label : 'Cidade'}
-						<span class="font-normal tracking-normal text-gray-400 normal-case">· HubCity</span>
+						<span class="font-normal tracking-normal text-gray-400 normal-case">· Mundarela</span>
 					</p>
 					<AreaPicker areas={data.areas} value={data.slug} onchoose={chooseArea} />
 					<p class="text-sm text-gray-500">

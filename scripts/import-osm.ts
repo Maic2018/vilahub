@@ -5,7 +5,7 @@ import { areasContaining, buildAreas, cityStreetRows, streetFinder, type Importe
 import { matchManualPlaces, possibleDuplicates, removeDuplicates, toPlace, type ImportedPlace, type OsmElement } from './osm-tags.ts';
 
 const DEFAULT_CITY = 'Belo Horizonte';
-const USER_AGENT = 'hubcity-import/0.2';
+const USER_AGENT = 'mundarela-import/0.2';
 // O servidor principal vive lotado; o segundo é espelho público do mesmo dado.
 const OVERPASS_URLS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
 const RETRY_DELAYS_MS = [0, 10_000, 30_000, 60_000];

@@ -26,7 +26,7 @@
 
 <PageMeta
 	title={`Fale conosco · ${NEIGHBORHOODS[0]}`}
-	description="Mande sugestões de melhoria, elogios, reclamações ou fale com a equipe do HubCity."
+	description="Mande sugestões de melhoria, elogios, reclamações ou fale com a equipe da Mundarela."
 />
 
 <main class="mx-auto min-h-dvh max-w-2xl space-y-6 bg-gray-50 p-4">

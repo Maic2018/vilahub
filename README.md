@@ -1,4 +1,4 @@
-# HubCity
+# Mundarela
 
 Mapa dos bairros, vilas e aglomerados de Belo Horizonte - MG (começa no Betânia): comércio, igrejas,
 escolas, saúde, praças, turismo e serviços, com busca, filtro por categoria e atalhos para
@@ -102,6 +102,9 @@ fly volumes create vilahub_data --region iad --size 1
 grep -E "^(SMTP_USER|SMTP_PASS|NOTIFY_EMAIL)=" .env | fly secrets import
 fly deploy --ha=false                            # SQLite = uma máquina só
 ```
+
+Domínio: `hubcity.com.br` (DNS no registro.br: A/AAAA de `@` e `www` com os IPs de `fly ips list`; certificados com
+`fly certs add`). `fly secrets set CANONICAL_HOST=hubcity.com.br` faz `www` e `vilahub.fly.dev` redirecionarem (301) para ele.
 
 Atualizar o site: `fly deploy`. Backup do banco: `fly ssh sftp get /data/vilahub.db vilahub-backup.db`.
 
