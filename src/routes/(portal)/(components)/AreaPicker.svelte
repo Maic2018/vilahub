@@ -10,11 +10,11 @@
 		/** Slug escolhido; WHOLE_CITY_SLUG = cidade toda. */
 		value: string;
 		onchoose: (slug: string) => void;
-		/** Classe do botão (o mapa usa título grande; o mural, menor). */
+		/** Tamanho do título (o nome da área é o "cartaz" da página). */
 		buttonClass?: string;
 	}
 
-	let { areas, value, onchoose, buttonClass = 'text-2xl sm:text-3xl' }: Props = $props();
+	let { areas, value, onchoose, buttonClass = 'text-3xl sm:text-4xl' }: Props = $props();
 
 	type Option = { slug: string; name: string; detail: string; kind: AreaKind | null };
 	type Group = { key: string; label: string; color: string; options: Option[] };
@@ -172,11 +172,11 @@
 		aria-label="Região: {label}. Trocar bairro ou comunidade"
 		onclick={() => (open ? close({ returnFocus: false }) : openList())}
 		class={[
-			'group -ml-2 flex max-w-full items-center gap-1.5 rounded-xl px-2 text-left font-extrabold text-gray-900 transition-colors hover:bg-gray-100 focus-visible:outline-2 focus-visible:outline-indigo-600',
+			'group -ml-2 flex max-w-full items-center gap-1.5 rounded-xl px-2 py-0.5 text-left font-poster text-gray-900 transition-colors hover:bg-gray-100 focus-visible:outline-2 focus-visible:outline-indigo-600',
 			buttonClass
 		]}
 	>
-		<span class="min-w-0 leading-tight">{label}</span>
+		<span class="min-w-0">{label}</span>
 		<svg
 			aria-hidden="true"
 			viewBox="0 0 20 20"
@@ -227,7 +227,7 @@
 							onclick={() => toggle(group)}
 							class="mt-1 flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left hover:bg-gray-50 disabled:cursor-default disabled:hover:bg-transparent"
 						>
-							<span id="{id}-{group.key}-label" class="text-[11px] font-semibold tracking-wide uppercase" style:color={group.color}>
+							<span id="{id}-{group.key}-label" class="text-xs font-bold" style:color={group.color}>
 								{group.label} <span class="font-normal text-gray-400">{group.options.length}</span>
 							</span>
 							{#if !searching}

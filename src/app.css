@@ -1,5 +1,66 @@
 @import 'tailwindcss';
+@import '@fontsource-variable/archivo/wdth.css';
+
+/*
+ * Tema "lambe-lambe": as cores do logo (roxo, magenta, laranja) chapadas sobre um papel lilás claro,
+ * e a Archivo em larguras diferentes (larga e pesada nos títulos, como cartaz colado no muro).
+ * indigo e gray são redefinidos aqui, então as classes que já existem (bg-indigo-600, text-gray-500...)
+ * passam a usar a paleta da marca sem mexer em cada componente.
+ */
+@theme {
+	--font-sans: 'Archivo Variable', ui-sans-serif, system-ui, sans-serif;
+
+	/* Roxo da marca (principal: 600). */
+	--color-indigo-50: #f4effe;
+	--color-indigo-100: #e8defd;
+	--color-indigo-200: #d2bdfb;
+	--color-indigo-300: #b393f6;
+	--color-indigo-400: #9161ee;
+	--color-indigo-500: #7c3aed;
+	--color-indigo-600: #6d28d9;
+	--color-indigo-700: #5b21b6;
+	--color-indigo-800: #4c1d95;
+	--color-indigo-900: #2e1065;
+
+	/* Cinzas puxados para o roxo: o texto é "tinta" (900), não preto. */
+	--color-gray-50: #f5f3fa;
+	--color-gray-100: #ece8f4;
+	--color-gray-200: #ddd7ea;
+	--color-gray-300: #c6bed8;
+	--color-gray-400: #9a91af;
+	--color-gray-500: #6c6382;
+	--color-gray-600: #524968;
+	--color-gray-700: #3c3352;
+	--color-gray-800: #2a2141;
+	--color-gray-900: #1e1240;
+
+	/* Cores de cartaz: datas e destaques. */
+	--color-magenta: #d9267e;
+	--color-laranja: #f26b1d;
+}
+
+/* Título de cartaz: nomes de bairro e de página. Largo, pesado e apertado. */
+@utility font-poster {
+	font-stretch: 125%;
+	font-weight: 850;
+	letter-spacing: -0.02em;
+	line-height: 0.95;
+}
 
 body {
-	@apply bg-gray-50;
+	@apply bg-gray-50 text-gray-900 antialiased;
+}
+
+/* Mapa em tons mais calmos: os pontos e os contornos dos bairros é que devem chamar a atenção. */
+.leaflet-tile-pane {
+	filter: saturate(0.45) brightness(1.03) contrast(0.96);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		transition-duration: 0.01ms !important;
+		animation-duration: 0.01ms !important;
+	}
 }

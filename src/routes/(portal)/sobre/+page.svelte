@@ -10,8 +10,8 @@
 <main class="mx-auto min-h-dvh max-w-2xl space-y-6 bg-gray-50 p-4">
 	<header class="flex items-center justify-between">
 		<div>
-			<p class="text-xs font-medium tracking-wide text-indigo-600 uppercase">Sobre</p>
-			<h1 class="text-3xl font-extrabold text-gray-900">Mundalera</h1>
+			<p class="text-sm font-semibold text-magenta">Sobre</p>
+			<h1 class="font-poster mt-1 text-4xl text-gray-900 sm:text-5xl">Mundalera</h1>
 		</div>
 		<a href="/" class="text-sm font-medium text-indigo-600 hover:underline">← Mapa</a>
 	</header>

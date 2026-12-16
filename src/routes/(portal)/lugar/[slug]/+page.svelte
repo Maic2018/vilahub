@@ -37,7 +37,7 @@
 	<article class="space-y-4 rounded-2xl bg-white p-4 shadow-sm">
 		<header>
 			<p class="text-sm font-medium" style:color={category.color}>{category.emoji} {category.label}</p>
-			<h1 class="text-2xl font-extrabold text-gray-900">{place.name}</h1>
+			<h1 class="font-poster mt-1 text-3xl text-gray-900 sm:text-4xl">{place.name}</h1>
 			<p class="text-gray-500">
 				{[place.address, place.community, place.neighborhood, 'Belo Horizonte · MG'].filter(Boolean).join(' · ')}
 			</p>

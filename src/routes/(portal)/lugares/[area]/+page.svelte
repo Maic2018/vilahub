@@ -31,9 +31,9 @@
 	</nav>
 
 	<header>
-		<p class="text-xs font-medium tracking-wide uppercase" style:color={AREA_KINDS[area.kind].color}>{AREA_KINDS[area.kind].label}</p>
-		<h1 class="text-3xl font-extrabold text-gray-900">{area.name}</h1>
-		<p class="text-sm text-gray-500">
+		<p class="text-sm font-semibold" style:color={AREA_KINDS[area.kind].color}>{AREA_KINDS[area.kind].label}</p>
+		<h1 class="font-poster mt-1 text-4xl text-gray-900 sm:text-5xl">{area.name}</h1>
+		<p class="mt-2 text-sm text-gray-500">
 			{[`${data.places.length} lugares`, area.regional, 'Belo Horizonte · MG'].filter(Boolean).join(' · ')} ·
 			<a href={muralPath(area.slug)} class="font-medium text-indigo-600 hover:underline">Eventos</a>
 		</p>

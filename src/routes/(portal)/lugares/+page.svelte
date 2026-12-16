@@ -43,12 +43,9 @@
 <main class="mx-auto min-h-dvh max-w-2xl space-y-6 bg-gray-50 p-4">
 	<header class="flex items-center justify-between">
 		<div>
-			<div class="flex flex-wrap items-center gap-x-2">
-				<BrandMark />
-				<span aria-hidden="true" class="text-gray-300">·</span>
-				<p class="text-xs font-medium tracking-wide text-indigo-600 uppercase">Lugares</p>
-			</div>
-			<h1 class="text-3xl font-extrabold text-gray-900">Belo Horizonte</h1>
+			<BrandMark />
+			<p class="mt-3 text-sm font-semibold text-magenta">Lugares</p>
+			<h1 class="font-poster mt-1 text-4xl text-gray-900 sm:text-5xl">Belo Horizonte</h1>
 			<p class="text-sm text-gray-500">{total} lugares em {data.areas.length} bairros e comunidades</p>
 		</div>
 		<a href="/" class="text-sm font-medium text-indigo-600 hover:underline">← Mapa</a>

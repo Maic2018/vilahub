@@ -74,6 +74,20 @@ export function formatEventDate(startsAt: string) {
 	return time === UNKNOWN_TIME ? day : `${day} · ${time}`;
 }
 
+const PARTS_FORMAT = new Intl.DateTimeFormat('pt-BR', { timeZone: TIME_ZONE, weekday: 'short', day: 'numeric', month: 'short' });
+
+/** Pedaços da data para o "cartaz" do mural: { weekday: 'qua', day: '16', month: 'dez', time: '10h' }. */
+export function eventDateParts(startsAt: string, now = new Date()) {
+	const date = new Date(startsAt);
+	const part = (type: Intl.DateTimeFormatPartTypes) =>
+		PARTS_FORMAT.formatToParts(date)
+			.find((piece) => piece.type === type)
+			?.value.replace('.', '') ?? '';
+	const [hours, minutes] = TIME_FORMAT.format(date).split(':');
+	const time = `${hours}:${minutes}` === UNKNOWN_TIME ? null : `${Number(hours)}h${minutes === '00' ? '' : minutes}`;
+	return { weekday: part('weekday'), day: part('day'), month: part('month'), time, today: dateKey(date) === dateKey(now) };
+}
+
 export const EVENT_LIMITS = { title: 120, description: 1000, street: STREET_MAX_LENGTH, location: 200 } as const;
 const MIN_YEAR = 2000;
 const MAX_YEARS_AHEAD = 5;

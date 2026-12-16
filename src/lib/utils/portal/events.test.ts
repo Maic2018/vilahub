@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { formatEventDate, formatSuggestionEmail, hasHappened, isInPeriod, matchesEventSearch, validateEventInput } from './events.ts';
+import { eventDateParts, formatEventDate, formatSuggestionEmail, hasHappened, isInPeriod, matchesEventSearch, validateEventInput } from './events.ts';
 
 const NOW = new Date('2026-12-14T15:00:00-03:00');
 
@@ -77,4 +77,11 @@ test('busca do mural: todas as palavras, sem acento, em qualquer campo', () => {
 	assert.ok(matchesEventSearch({ ...event, title: 'Feira de Natal' }, 'natal feira'), 'ordem não importa');
 	assert.ok(matchesEventSearch({ ...event, title: 'Missa na Praça' }, 'praca'), 'sem acento');
 	assert.equal(matchesEventSearch(event, 'funk barreiro'), false, 'todas as palavras precisam aparecer');
+});
+
+test('separa a data do evento em pedaços para o cartaz do mural, no fuso de BH', () => {
+	assert.deepEqual(eventDateParts('2026-12-16T13:00:00Z', NOW), { weekday: 'qua', day: '16', month: 'dez', time: '10h', today: false });
+	assert.equal(eventDateParts('2026-12-14T22:30:00-03:00', NOW).time, '22h30');
+	assert.equal(eventDateParts('2026-12-14T22:30:00-03:00', NOW).today, true, '01:30 UTC do dia 15 ainda é dia 14 em BH');
+	assert.equal(eventDateParts('2026-12-20T00:00:00-03:00', NOW).time, null, 'meia-noite = horário não informado');
 });

@@ -2,7 +2,6 @@
 	import { goto } from '$app/navigation';
 	import type { Place, PlaceDot, PlaceFilter } from '$lib/types/portal/places';
 	import type { Street } from '$lib/types/portal/streets';
-	import { CITY } from '$lib/utils/portal/address';
 	import { AREA_KINDS, DEFAULT_AREA, WHOLE_CITY_NAME, WHOLE_CITY_SLUG, inArea } from '$lib/utils/portal/areas';
 	import { isOnStreet, matchesSearch } from '$lib/utils/portal/places';
 	import { areaPath, muralPath } from '$lib/utils/portal/seo';
@@ -195,27 +194,28 @@
 	<header class="pointer-events-none absolute inset-x-0 top-0 z-[1000] p-3">
 		<div
 			bind:clientHeight={headerHeight}
-			class="pointer-events-auto mx-auto max-w-3xl rounded-2xl bg-white/95 p-4 shadow-lg backdrop-blur"
+			class="pointer-events-auto mx-auto max-w-3xl rounded-2xl bg-white/95 p-4 shadow-xl ring-1 shadow-gray-900/10 ring-gray-900/5 backdrop-blur"
 		>
 			<div class="flex items-start justify-between gap-3">
 				<div class="min-w-0 flex-1">
-					<div class="flex flex-wrap items-center gap-x-2">
-						<BrandMark />
-						<span aria-hidden="true" class="text-gray-300">·</span>
-						<p class="text-xs font-medium tracking-wide text-indigo-600 uppercase">
-							{area ? AREA_KINDS[area.kind].label : 'Cidade'}
-						</p>
+					<BrandMark />
+					<div class="mt-2">
+						<AreaPicker areas={data.areas} value={data.slug} onchoose={chooseArea} />
 					</div>
-					<AreaPicker areas={data.areas} value={data.slug} onchoose={chooseArea} />
-					<p class="text-sm text-gray-500">
-						{[area?.regional, CITY].filter(Boolean).join(' · ')}
+					<p class="mt-1 text-sm text-gray-500">
+						{#if area}
+							<span class="font-semibold" style:color={AREA_KINDS[area.kind].color}>{AREA_KINDS[area.kind].label}</span>
+							{area.regional ? `na ${area.regional.startsWith('Regional') ? area.regional : `Regional ${area.regional}`}` : 'em Belo Horizonte'}
+						{:else}
+							Belo Horizonte, MG
+						{/if}
 						{#if !isWholeCity || lastArea}
-							·
+							<span aria-hidden="true">—</span>
 							<a
 								href={isWholeCity && lastArea ? `/?area=${lastArea.slug}` : '/'}
 								class="font-medium text-indigo-600 hover:underline"
 							>
-								{isWholeCity && lastArea ? `Voltar para ${lastArea.name}` : 'Ver toda BH'}
+								{isWholeCity && lastArea ? `voltar para ${lastArea.name}` : 'ver toda BH'}
 							</a>
 						{/if}
 					</p>
@@ -225,7 +225,7 @@
 					<a
 						href={muralPath(data.slug)}
 						aria-label="Mural de eventos"
-						class="rounded-full border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50"
+						class="rounded-full border border-gray-200 bg-white px-3 py-1.5 text-sm font-semibold text-gray-700 hover:bg-gray-100"
 					>
 						📅<span class="hidden sm:inline"> Mural</span>
 					</a>
@@ -233,9 +233,9 @@
 						type="button"
 						onclick={() => (placePanel = { mode: 'new', place: null })}
 						aria-label="Sugerir ponto"
-						class="rounded-full bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-700"
+						class="rounded-full bg-magenta px-3 py-1.5 text-sm font-semibold text-white hover:brightness-110"
 					>
-						➕ <span class="sm:hidden">Ponto</span><span class="hidden sm:inline">Sugerir ponto</span>
+						<span aria-hidden="true" class="font-bold">+</span> <span class="sm:hidden">Ponto</span><span class="hidden sm:inline">Sugerir ponto</span>
 					</button>
 				</div>
 			</div>
@@ -246,7 +246,7 @@
 					bind:value={search}
 					placeholder={isWholeCity ? 'Buscar em toda BH' : 'Buscar empresa ou serviço'}
 					aria-label="Buscar empresa ou serviço"
-					class="min-w-0 flex-1 rounded-full border border-gray-300 px-4 py-2 text-sm focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600 focus:outline-none"
+					class="min-w-0 flex-1 rounded-full border border-gray-200 bg-gray-50 px-4 py-2 text-sm focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600 focus:outline-none"
 				/>
 				<div class="w-36 shrink-0 sm:w-64">
 					<StreetCombobox
@@ -259,7 +259,7 @@
 						}}
 						label="Buscar rua"
 						placeholder="Rua"
-						inputClass="w-full rounded-full border border-gray-300 bg-white px-4 py-2 text-sm focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600 focus:outline-none"
+						inputClass="w-full rounded-full border border-gray-200 bg-gray-50 px-4 py-2 text-sm focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600 focus:outline-none"
 					/>
 				</div>
 			</div>

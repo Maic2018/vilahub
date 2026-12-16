@@ -3,7 +3,7 @@
 	import type { EventPeriod } from '$lib/types/portal/events';
 	import { CITY } from '$lib/utils/portal/address';
 	import { WHOLE_CITY_NAME, WHOLE_CITY_SLUG, inArea } from '$lib/utils/portal/areas';
-	import { PERIODS, formatEventDate, hasHappened, isInPeriod, matchesEventSearch } from '$lib/utils/portal/events';
+	import { PERIODS, eventDateParts, hasHappened, isInPeriod, matchesEventSearch } from '$lib/utils/portal/events';
 	import { page } from '$app/state';
 	import { eventJsonLd, jsonLdScript, muralPath } from '$lib/utils/portal/seo';
 	import type { PageProps } from './$types';
@@ -24,7 +24,12 @@
 
 	// As abas contam só o que bate com a busca.
 	const matchingEvents = $derived(data.events.filter((event) => matchesEventSearch(event, search)));
-	const visibleEvents = $derived(matchingEvents.filter((event) => isInPeriod(event.startsAt, period)));
+	// Próximos eventos primeiro; os que já passaram vão para o fim (continuam lá como registro do período).
+	const visibleEvents = $derived(
+		matchingEvents
+			.filter((event) => isInPeriod(event.startsAt, period))
+			.sort((a, b) => Number(hasHappened(a.startsAt)) - Number(hasHappened(b.startsAt)))
+	);
 	const emptyMessage = $derived(
 		search.trim()
 			? `Nenhum evento com "${search.trim()}" ${{ week: 'esta semana', month: 'este mês', year: 'este ano' }[period]}.`
@@ -42,19 +47,19 @@
 <main class="mx-auto min-h-dvh max-w-3xl space-y-6 bg-gray-50 p-4">
 	<header class="flex items-start justify-between gap-3">
 		<div class="min-w-0 flex-1">
-			<div class="flex flex-wrap items-center gap-x-2">
-				<BrandMark />
-				<span aria-hidden="true" class="text-gray-300">·</span>
-				<p class="text-xs font-medium tracking-wide text-indigo-600 uppercase">Mural da comunidade</p>
-			</div>
+			<BrandMark />
 			<h1 class="sr-only">Eventos {where}</h1>
+			<p class="mt-3 text-sm font-semibold text-magenta">Mural de eventos</p>
 			<AreaPicker areas={data.areas} value={data.slug} onchoose={(slug) => goto(muralPath(slug))} />
-			<p class="text-sm text-gray-500">
-				Eventos · {CITY}
-				{#if !isWholeCity}· <a href={muralPath(WHOLE_CITY_SLUG)} class="font-medium text-indigo-600 hover:underline">Ver {WHOLE_CITY_NAME}</a>{/if}
+			<p class="mt-1 text-sm text-gray-500">
+				{CITY.replace(' · ', ', ')}
+				{#if !isWholeCity}
+					<span aria-hidden="true">—</span>
+					<a href={muralPath(WHOLE_CITY_SLUG)} class="font-medium text-indigo-600 hover:underline">ver toda BH</a>
+				{/if}
 			</p>
 		</div>
-		<a href="/?area={data.slug}" class="shrink-0 text-sm font-medium text-indigo-600 hover:underline">← Mapa</a>
+		<a href="/?area={data.slug}" class="shrink-0 rounded-full bg-white px-3 py-1.5 text-sm font-medium text-gray-700 ring-1 ring-gray-200 hover:bg-gray-100">🗺️ Mapa</a>
 	</header>
 
 	<input
@@ -62,7 +67,7 @@
 		bind:value={search}
 		placeholder="Buscar evento: funk, feira, Natal, show..."
 		aria-label="Buscar evento"
-		class="w-full rounded-full border border-gray-300 bg-white px-4 py-2 text-sm focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600 focus:outline-none"
+		class="w-full rounded-full border border-gray-200 bg-white px-4 py-2.5 text-sm focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600 focus:outline-none"
 	/>
 
 	<nav class="flex gap-2">
@@ -71,10 +76,10 @@
 				type="button"
 				onclick={() => (period = option.key)}
 				class={[
-					'rounded-full border px-4 py-1.5 text-sm font-medium transition-colors',
+					'rounded-full border px-3 py-1.5 text-sm font-medium whitespace-nowrap transition-colors sm:px-4',
 					period === option.key
-						? 'border-indigo-600 bg-indigo-600 text-white'
-						: 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
+						? 'border-gray-900 bg-gray-900 text-white'
+						: 'border-gray-200 bg-white text-gray-700 hover:bg-gray-100'
 				]}
 			>
 				{option.label}
@@ -87,31 +92,45 @@
 
 	<section class="space-y-3">
 		{#each visibleEvents as event (event.id)}
-			<article class={['rounded-2xl bg-white p-4 shadow-sm', hasHappened(event.startsAt) && 'opacity-60']}>
-				<p class="text-xs font-medium text-indigo-600">
-					{formatEventDate(event.startsAt)}
-					{#if hasHappened(event.startsAt)}<span class="text-gray-500"> · já aconteceu</span>{/if}
-				</p>
-				<h2 class="mt-1 text-base font-semibold text-gray-900">{event.title}</h2>
-				{#if event.place || event.location || event.area}
-					<p class="text-sm text-gray-500">
-						📍 {[event.place?.name, event.location].filter(Boolean).join(' · ')}
-						{#if event.area && (isWholeCity || event.area.slug !== data.slug)}
-							<a href={muralPath(event.area.slug)} class="ml-1 rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-600 hover:bg-gray-200">{event.area.name}</a>
-						{/if}
+			{@const date = eventDateParts(event.startsAt)}
+			{@const past = hasHappened(event.startsAt)}
+			<!-- Cada evento é um cartaz: a data, grande e colorida, é o que se lê primeiro. -->
+			<article class={['flex overflow-hidden rounded-xl bg-white ring-1 ring-gray-200', past && 'opacity-60']}>
+				<div
+					class={[
+						'flex w-20 shrink-0 flex-col items-center justify-center px-2 py-3 text-center text-white sm:w-24',
+						past ? 'bg-gray-400' : date.today ? 'bg-laranja' : 'bg-magenta'
+					]}
+				>
+					<span class="text-xs font-semibold">{date.today ? 'hoje' : date.weekday}</span>
+					<span class="font-poster text-4xl sm:text-5xl">{date.day}</span>
+					<span class="text-sm font-bold">{date.month}</span>
+				</div>
+				<div class="min-w-0 flex-1 p-4">
+					<p class="text-sm font-semibold text-gray-500">
+						{#if past}Já aconteceu{:else}{date.time ?? 'Horário não informado'}{/if}
 					</p>
-				{/if}
-				{#if event.description}
-					<p class="mt-2 text-sm whitespace-pre-line text-gray-700">{event.description}</p>
-				{/if}
-				{#if event.sourceUrl}
-					<a href={event.sourceUrl} target="_blank" rel="noopener" class="mt-2 inline-block text-xs text-indigo-600 hover:underline">
-						Fonte
-					</a>
-				{/if}
+					<h2 class="mt-0.5 text-lg leading-snug font-bold text-gray-900">{event.title}</h2>
+					{#if event.place || event.location || event.area}
+						<p class="mt-1 text-sm text-gray-600">
+							📍 {[event.place?.name, event.location].filter(Boolean).join(', ')}
+							{#if event.area && (isWholeCity || event.area.slug !== data.slug)}
+								<a href={muralPath(event.area.slug)} class="ml-1 rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-700 hover:bg-gray-200">{event.area.name}</a>
+							{/if}
+						</p>
+					{/if}
+					{#if event.description}
+						<p class="mt-2 max-w-prose text-sm whitespace-pre-line text-gray-700">{event.description}</p>
+					{/if}
+					{#if event.sourceUrl}
+						<a href={event.sourceUrl} target="_blank" rel="noopener" class="mt-2 inline-block text-xs font-medium text-indigo-600 hover:underline">
+							Ver a fonte
+						</a>
+					{/if}
+				</div>
 			</article>
 		{:else}
-			<p class="rounded-2xl bg-white p-4 text-sm text-gray-500 shadow-sm">{emptyMessage}</p>
+			<p class="rounded-xl bg-white p-4 text-sm text-gray-500 ring-1 ring-gray-200">{emptyMessage}</p>
 		{/each}
 	</section>
 
