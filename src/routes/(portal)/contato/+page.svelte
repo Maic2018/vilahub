@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { NEIGHBORHOODS } from '$lib/utils/portal/address';
 	import PageMeta from '../(components)/PageMeta.svelte';
 	import { CONTACT_KINDS, CONTACT_LIMITS, type ContactKind } from '$lib/utils/portal/contact';
 	import { FIELD_CLASS, postSuggestion, type Feedback } from '$lib/utils/portal/suggestions';
@@ -25,7 +24,7 @@
 </script>
 
 <PageMeta
-	title={`Fale conosco · ${NEIGHBORHOODS[0]}`}
+	title="Fale conosco"
 	description="Mande sugestões de melhoria, elogios, reclamações ou fale com a equipe da Mundarela."
 />
 
@@ -33,7 +32,7 @@
 	<header class="flex items-center justify-between">
 		<div>
 			<p class="text-xs font-medium tracking-wide text-indigo-600 uppercase">Fale conosco</p>
-			<h1 class="text-3xl font-extrabold text-gray-900">{NEIGHBORHOODS[0]}</h1>
+			<h1 class="text-3xl font-extrabold text-gray-900">Mundarela</h1>
 			<p class="text-sm text-gray-500">Ideias, elogios, problemas: tudo ajuda a melhorar.</p>
 		</div>
 		<a href="/" class="text-sm font-medium text-indigo-600 hover:underline">← Mapa</a>

@@ -1,9 +1,9 @@
 import type { AreaKind } from '$lib/types/portal/areas';
 
-/** Área aberta quando ninguém escolheu outra (o projeto nasceu no Betânia). */
-export const DEFAULT_AREA = 'betania';
 /** Slug especial: cidade inteira, sem filtro de área. */
 export const WHOLE_CITY_SLUG = 'bh';
+/** Área aberta quando ninguém escolheu outra: a cidade toda (o site não é de um bairro só). */
+export const DEFAULT_AREA = WHOLE_CITY_SLUG;
 export const WHOLE_CITY_NAME = 'Toda BH';
 
 export const AREA_KINDS: Record<AreaKind, { label: string; plural: string; color: string }> = {

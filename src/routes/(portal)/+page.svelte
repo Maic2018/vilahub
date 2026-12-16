@@ -35,18 +35,18 @@
 	const isWholeCity = $derived(data.slug === WHOLE_CITY_SLUG);
 	const area = $derived(data.area);
 	const areaName = $derived(area?.name ?? WHOLE_CITY_NAME);
-	// "Voltar para" da cidade toda: a última área aberta neste navegador (na primeira visita, a padrão).
+	// "Voltar para" da cidade toda: a última área aberta neste navegador (na primeira visita, nenhuma).
 	const LAST_AREA_KEY = 'vilahub:last-area';
-	let lastAreaSlug = $state(DEFAULT_AREA);
-	const lastArea = $derived(data.areas.find((candidate) => candidate.slug === lastAreaSlug) ?? data.areas.find((candidate) => candidate.slug === DEFAULT_AREA));
+	let lastAreaSlug = $state<string | null>(null);
+	const lastArea = $derived(data.areas.find((candidate) => candidate.slug === lastAreaSlug));
 
 	$effect(() => {
-		// localStorage pode estar bloqueado (aba anônima, cookies desligados): aí fica a área padrão.
+		// localStorage pode estar bloqueado (aba anônima, cookies desligados): aí não há "Voltar para".
 		try {
 			if (area) localStorage.setItem(LAST_AREA_KEY, area.slug);
-			else lastAreaSlug = localStorage.getItem(LAST_AREA_KEY) ?? DEFAULT_AREA;
+			else lastAreaSlug = localStorage.getItem(LAST_AREA_KEY);
 		} catch {
-			// Sem armazenamento: segue com a padrão.
+			// Sem armazenamento: segue sem a última área.
 		}
 	});
 
@@ -204,13 +204,16 @@
 					</p>
 					<AreaPicker areas={data.areas} value={data.slug} onchoose={chooseArea} />
 					<p class="text-sm text-gray-500">
-						{[area?.regional, CITY].filter(Boolean).join(' · ')} ·
-						<a
-							href={isWholeCity ? (lastArea && lastArea.slug !== DEFAULT_AREA ? `/?area=${lastArea.slug}` : '/') : `/?area=${WHOLE_CITY_SLUG}`}
-							class="font-medium text-indigo-600 hover:underline"
-						>
-							{isWholeCity ? `Voltar para ${lastArea?.name ?? 'o mapa'}` : 'Ver toda BH'}
-						</a>
+						{[area?.regional, CITY].filter(Boolean).join(' · ')}
+						{#if !isWholeCity || lastArea}
+							·
+							<a
+								href={isWholeCity && lastArea ? `/?area=${lastArea.slug}` : '/'}
+								class="font-medium text-indigo-600 hover:underline"
+							>
+								{isWholeCity && lastArea ? `Voltar para ${lastArea.name}` : 'Ver toda BH'}
+							</a>
+						{/if}
 					</p>
 				</div>
 
