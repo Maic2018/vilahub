@@ -209,12 +209,13 @@
 
 	<header class="pointer-events-none absolute inset-x-0 top-0 z-[1000] p-3">
 		<div class="relative mx-auto max-w-3xl">
-		{#if christmas}<SantaHat /><ChristmasTree />{/if}
+		{#if christmas}<SantaHat />{/if}
 		<div
 			bind:clientHeight={headerHeight}
 			style:background={mood?.card}
 			class="pointer-events-auto relative isolate overflow-hidden rounded-2xl bg-white/95 p-4 shadow-xl ring-1 shadow-gray-900/10 ring-gray-900/5 backdrop-blur"
 		>
+			{#if christmas}<ChristmasTree />{/if}
 			{#if mood}
 				<!-- Enfeite do filtro: atrás do conteúdo (isolate + -z-10), sem receber cliques nem ser lido. -->
 				{#key filter}

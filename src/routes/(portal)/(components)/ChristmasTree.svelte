@@ -1,8 +1,8 @@
-<!-- Arvorezinha de Natal encostada no canto de baixo da caixa do topo. Só enfeite. -->
+<!-- Arvorezinha de Natal no canto de baixo, dentro da caixa do topo (atrás do conteúdo). Só enfeite. -->
 <svg
 	aria-hidden="true"
 	viewBox="0 0 48 64"
-	class="pointer-events-none absolute -right-2 -bottom-4 z-10 w-9 rotate-[6deg] drop-shadow-md select-none sm:-right-4 sm:-bottom-5 sm:w-11"
+	class="pointer-events-none absolute right-3 bottom-2 -z-10 w-8 drop-shadow-sm select-none sm:right-4 sm:bottom-3 sm:w-10"
 >
 	<!-- Tronco -->
 	<rect x="20" y="52" width="8" height="10" rx="2" fill="#8a5a2b" />
