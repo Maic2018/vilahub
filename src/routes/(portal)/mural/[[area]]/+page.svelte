@@ -124,22 +124,15 @@
 						<p class="mt-2 max-w-prose text-sm whitespace-pre-line text-gray-700">{event.description}</p>
 					{/if}
 					{#if !past}
-						<!-- Salvar na agenda: o .ics abre o app de agenda do celular (iPhone e Android); o Google Agenda abre já preenchido. -->
+						<!-- Salvar na agenda: abre o Google Agenda com o evento já preenchido. -->
 						<div class="mt-3 flex flex-wrap items-center gap-2">
-							<a
-								href="/api/portal/events/{event.id}/agenda.ics"
-								title="Abre o app de agenda do celular (iPhone ou Android). No computador, baixa um arquivo que abre no Outlook ou no Calendário."
-								class="rounded-full bg-indigo-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-indigo-700"
-							>
-								📱 Agenda do celular
-							</a>
 							<a
 								href={googleCalendarUrl(event, new URL(muralPath(event.area?.slug ?? WHOLE_CITY_SLUG), page.url.origin).href)}
 								target="_blank"
 								rel="noopener"
-								class="rounded-full px-3 py-1.5 text-xs font-semibold text-indigo-700 ring-1 ring-indigo-200 hover:bg-indigo-50"
+								class="rounded-full bg-indigo-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-indigo-700"
 							>
-								Google Agenda
+								📅 Salvar no Google Agenda
 							</a>
 						</div>
 					{/if}

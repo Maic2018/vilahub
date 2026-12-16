@@ -44,7 +44,10 @@
 	const MAX_FIT_ZOOM = 17;
 	const FOCUS_ZOOM = 18;
 	const EDGE_PADDING = 40;
-	const USER_ZOOM = 17;
+	// Onde a pessoa está: zoom leve, para ver o entorno e não só a esquina (no celular a caixa do topo já toma metade da tela).
+	const USER_ZOOM = 16;
+	const USER_ZOOM_PHONE = 15;
+	const PHONE_MAX_WIDTH = 640;
 	const LOCATION_TIMEOUT_MS = 10_000;
 	const LOCATION_MAX_AGE_MS = 5 * 60 * 1000;
 	const USER_COLOR = '#2563eb';
@@ -339,7 +342,7 @@
 
 				// Longe da área: centralizar na pessoa mostraria um mapa sem nada da área escolhida.
 				if (position.distanceTo(L.latLng(home.center)) > home.radiusMeters) return;
-				focus(leafletMap, position, USER_ZOOM);
+				focus(leafletMap, position, leafletMap.getSize().x < PHONE_MAX_WIDTH ? USER_ZOOM_PHONE : USER_ZOOM);
 			},
 			() => {}, // Sem permissão ou sem sinal: segue no enquadramento do bairro.
 			{ timeout: LOCATION_TIMEOUT_MS, maximumAge: LOCATION_MAX_AGE_MS }

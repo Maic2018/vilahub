@@ -14,5 +14,3 @@ export const findEvents = (areaId: string | null) =>
 		orderBy: { startsAt: 'asc' },
 		include: EVENT_INCLUDE
 	});
-
-export const findEvent = (id: string) => prisma.event.findUnique({ where: { id }, include: EVENT_INCLUDE });

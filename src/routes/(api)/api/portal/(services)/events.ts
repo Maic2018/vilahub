@@ -1,5 +1,5 @@
 import { error } from '@sveltejs/kit';
-import { findEvent, findEvents } from '$api/api/portal/(repositories)/events';
+import { findEvents } from '$api/api/portal/(repositories)/events';
 import { getAreaRow } from '$api/api/portal/(services)/areas';
 import { findPlaceName } from '$api/api/portal/(repositories)/places';
 import type { CommunityEvent } from '$lib/types/portal/events';
@@ -19,15 +19,6 @@ const toCommunityEvent = ({ placeId: _placeId, areaId: _areaId, createdAt: _crea
 export async function listEvents(areaSlug: string | null): Promise<CommunityEvent[]> {
 	const areaId = areaSlug ? (await getAreaRow(areaSlug)).id : null;
 	return (await findEvents(areaId)).map(toCommunityEvent);
-}
-
-// uuid: evita ir ao banco com qualquer coisa que chegar na URL.
-const EVENT_ID_PATTERN = /^[0-9a-f-]{36}$/i;
-
-export async function getEvent(id: string): Promise<CommunityEvent> {
-	const row = EVENT_ID_PATTERN.test(id) ? await findEvent(id) : null;
-	if (!row) error(404, 'Evento não encontrado.');
-	return toCommunityEvent(row);
 }
 
 export async function suggestEvent(input: unknown, clientAddress: string) {
