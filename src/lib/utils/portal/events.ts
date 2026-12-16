@@ -90,6 +90,15 @@ export function eventDateParts(startsAt: string, now = new Date()) {
 	return { weekday: part('weekday'), day: part('day'), month: part('month'), time, today: dateKey(date) === dateKey(now) };
 }
 
+const LONG_DATE_FORMAT = new Intl.DateTimeFormat('pt-BR', { timeZone: TIME_ZONE, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+
+/** "terça-feira, 16 de dezembro de 2026, às 10h" (sem horário conhecido, só a data). */
+export function eventLongDate(startsAt: string) {
+	const { time } = eventDateParts(startsAt);
+	const date = LONG_DATE_FORMAT.format(new Date(startsAt));
+	return time ? `${date}, às ${time}` : date;
+}
+
 export const EVENT_LIMITS = { title: 120, description: 1000, street: STREET_MAX_LENGTH, location: 200 } as const;
 const MIN_YEAR = 2000;
 const MAX_YEARS_AHEAD = 5;

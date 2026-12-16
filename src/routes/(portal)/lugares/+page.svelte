@@ -8,6 +8,7 @@
 	import PageMeta from '../(components)/PageMeta.svelte';
 	import BrandMark from '../(components)/BrandMark.svelte';
 	import PlaceLinks from '../(components)/PlaceLinks.svelte';
+	import LugaresTabs from '../(components)/LugaresTabs.svelte';
 
 	let { data }: PageProps = $props();
 
@@ -86,6 +87,8 @@
 		</div>
 		<a href="/" class="shrink-0 max-sm:hidden text-sm font-medium whitespace-nowrap text-indigo-600 hover:underline">← Mapa</a>
 	</header>
+
+	<LugaresTabs current="region" />
 
 	<input type="search" bind:value={search} placeholder="Buscar lugar ou bairro: padaria, pizzaria, Savassi..." aria-label="Buscar lugar ou bairro" class="w-full rounded-full border border-gray-200 bg-white px-4 py-2.5 text-sm focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600 focus:outline-none" />
 

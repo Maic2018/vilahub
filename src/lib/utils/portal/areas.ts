@@ -16,6 +16,6 @@ export const isAreaKind = (kind: string): kind is AreaKind => Object.hasOwn(AREA
 
 /** "no Betânia", "na Vila Estrela", "no Aglomerado da Serra" — para textos e SEO. */
 export function inArea(name: string): string {
-	const feminine = /^(vila|comunidade|favela|ocupação|pedreira|cabana|serra|pampulha|floresta|lagoinha|gameleira)\b/i.test(name);
+	const feminine = /^(vila|comunidade|favela|ocupação|pedreira|cabana|serra|pampulha|floresta|lagoinha|gameleira|savassi|barroca|graça|glória|concórdia|esplanada|liberdade|renascença|cidade)\b/i.test(name);
 	return `${feminine ? 'na' : 'no'} ${name}`;
 }

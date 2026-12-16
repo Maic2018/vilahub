@@ -16,6 +16,7 @@ import { getAreaRow } from '$api/api/portal/(services)/areas';
 import type { Category, Place, PlaceDot } from '$lib/types/portal/places';
 import { sendSuggestion } from '$lib/server/suggestions';
 import { placeOccasions } from '$lib/utils/portal/occasions';
+import { countPlaceTypes, findPlaceType, isOfType } from '$lib/utils/portal/placeTypes';
 import { optionalText } from '$lib/utils/portal/address';
 import {
 	formatPlaceChangeEmail,
@@ -70,6 +71,18 @@ export const listPlaceDots = async (): Promise<PlaceDot[]> =>
 		});
 
 export const listAreaPlaces = async (slug: string) => toPlaces(await findPlacesInArea((await getAreaRow(slug)).id));
+
+/** Quantos lugares de cada tipo (para date, comércio...) na cidade toda. */
+export const countTypes = async () =>
+	countPlaceTypes((await findPlaceDots()).filter((dot): dot is typeof dot & { category: Category } => isKnownCategory(dot.category)));
+
+/** Lugares de um tipo (/lugares/por-tipo/para-date), na cidade toda ou numa área. */
+export async function listPlacesOfType(slug: string, areaSlug: string | null) {
+	const type = findPlaceType(slug);
+	if (!type) error(404, 'Tipo de lugar não encontrado.');
+	const places = areaSlug ? await listAreaPlaces(areaSlug) : await listPortalPlaces();
+	return places.filter((place) => isOfType(place, type)).sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+}
 
 export async function listPlacesInBounds(bounds: string) {
 	const [south, west, north, east] = bounds.split(',').map(Number);

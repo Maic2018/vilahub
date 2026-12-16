@@ -9,7 +9,7 @@
 	// Barra de baixo do celular nas páginas do portal (o mapa tem a dele, presa ao layout de tela cheia).
 	const route = $derived(page.route.id ?? '');
 	const tabBar = $derived(route.startsWith('/(portal)/'));
-	const tabArea = $derived(page.params.area ?? page.data.place?.areaSlug ?? null);
+	const tabArea = $derived(page.params.area ?? page.data.place?.areaSlug ?? page.data.event?.area?.slug ?? null);
 </script>
 
 <svelte:head>

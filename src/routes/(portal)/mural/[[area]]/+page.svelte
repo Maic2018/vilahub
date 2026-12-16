@@ -5,7 +5,7 @@
 	import { WHOLE_CITY_NAME, WHOLE_CITY_SLUG, inArea } from '$lib/utils/portal/areas';
 	import { PERIODS, eventDateParts, hasHappened, isInPeriod, matchesEventSearch } from '$lib/utils/portal/events';
 	import { page } from '$app/state';
-	import { eventJsonLd, jsonLdScript, muralPath } from '$lib/utils/portal/seo';
+	import { eventJsonLd, eventPath, jsonLdScript, muralPath } from '$lib/utils/portal/seo';
 	import { googleCalendarUrl } from '$lib/utils/portal/calendar';
 	import type { PageProps } from './$types';
 	import AreaPicker from '../../(components)/AreaPicker.svelte';
@@ -42,7 +42,7 @@
 <PageMeta
 	title={`Eventos ${where} · Mural da comunidade`}
 	description={`Agenda de eventos ${where}${isWholeCity ? '' : ', em Belo Horizonte'}: feiras, festas, cultura e esporte esta semana, este mês e este ano.`}
-	jsonLd={upcomingEvents.length ? jsonLdScript(upcomingEvents.map((event) => eventJsonLd(event, page.url.origin + page.url.pathname))) : undefined}
+	jsonLd={upcomingEvents.length ? jsonLdScript(upcomingEvents.map((event) => eventJsonLd(event, page.url.origin + eventPath(event)))) : undefined}
 />
 
 <main class="mx-auto min-h-dvh max-w-3xl space-y-6 bg-gray-50 p-4">
@@ -111,7 +111,9 @@
 					<p class="text-sm font-semibold text-gray-500">
 						{#if past}Já aconteceu{:else}{date.time ?? 'Horário não informado'}{/if}
 					</p>
-					<h2 class="mt-0.5 text-lg leading-snug font-bold text-gray-900">{event.title}</h2>
+					<h2 class="mt-0.5 text-lg leading-snug font-bold text-gray-900">
+						<a href={eventPath(event)} class="hover:text-indigo-700 hover:underline">{event.title}</a>
+					</h2>
 					{#if event.place || event.location || event.area}
 						<p class="mt-1 text-sm text-gray-600">
 							📍 {[event.place?.name, event.location].filter(Boolean).join(', ')}
@@ -127,7 +129,7 @@
 						<!-- Salvar na agenda: abre o Google Agenda com o evento já preenchido. -->
 						<div class="mt-3 flex flex-wrap items-center gap-2">
 							<a
-								href={googleCalendarUrl(event, new URL(muralPath(event.area?.slug ?? WHOLE_CITY_SLUG), page.url.origin).href)}
+								href={googleCalendarUrl(event, page.url.origin + eventPath(event))}
 								target="_blank"
 								rel="noopener"
 								class="rounded-full bg-indigo-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-indigo-700"

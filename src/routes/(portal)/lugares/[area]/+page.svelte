@@ -3,6 +3,8 @@
 	import { AREA_KINDS, inArea } from '$lib/utils/portal/areas';
 	import { CATEGORIES, matchesSearch } from '$lib/utils/portal/places';
 	import { categoryAnchor, muralPath } from '$lib/utils/portal/seo';
+	import { moodFor } from '$lib/utils/portal/moods';
+	import { countPlaceTypes, PLACE_TYPES, placeTypePath } from '$lib/utils/portal/placeTypes';
 	import type { PageProps } from './$types';
 	import BrandMark from '../../(components)/BrandMark.svelte';
 	import PageMeta from '../../(components)/PageMeta.svelte';
@@ -16,6 +18,12 @@
 			.map((category) => ({ category, places: data.places.filter((place) => place.category === category) }))
 			.filter((group) => group.places.length)
 	);
+
+	// Atalhos para as ocasiões com lugares aqui: /lugares/savassi/para-date.
+	const occasions = $derived.by(() => {
+		const counts = countPlaceTypes(data.places);
+		return PLACE_TYPES.filter((type) => type.occasion && counts[type.slug] > 0).map((type) => ({ type, count: counts[type.slug] }));
+	});
 
 	let search = $state('');
 	const active = $derived(search.trim().length > 0);
@@ -42,6 +50,21 @@
 			<a href={muralPath(area.slug)} class="font-medium text-indigo-600 hover:underline">Eventos</a>
 		</p>
 	</header>
+
+	{#if occasions.length}
+		<nav aria-label="Lugares por ocasião" class="flex flex-wrap gap-2">
+			{#each occasions as { type, count } (type.slug)}
+				{@const mood = moodFor(type.filter)}
+				<a
+					href={placeTypePath(type.slug, area.slug)}
+					style:background={mood?.card}
+					class="rounded-full px-3 py-1.5 text-sm font-semibold shadow-sm ring-1 ring-gray-900/5 hover:brightness-95"
+				>
+					<span style:color={mood?.accent}>{type.emoji} {type.label}</span> <span class="font-normal text-gray-400">{count}</span>
+				</a>
+			{/each}
+		</nav>
+	{/if}
 
 	{#if data.places.length}
 		<input

@@ -7,6 +7,7 @@
 	import { AREA_KINDS, DEFAULT_AREA, WHOLE_CITY_NAME, WHOLE_CITY_SLUG, inArea } from '$lib/utils/portal/areas';
 	import { isOnStreet, matchesSearch } from '$lib/utils/portal/places';
 	import { isChristmasSeason, moodFor } from '$lib/utils/portal/moods';
+	import { findPlaceType } from '$lib/utils/portal/placeTypes';
 	import { areaPath, muralPath } from '$lib/utils/portal/seo';
 	import type { PageProps } from './$types';
 	import AreaPicker from './(components)/AreaPicker.svelte';
@@ -26,7 +27,8 @@
 	let street = $state('');
 	let selectedStreet = $state<Street | null>(null);
 	// Começa desmarcado: o mapa abre limpo, só com os contornos, até escolher uma categoria ou buscar.
-	let filter = $state<PlaceFilter>('none');
+	// ?filtro=para-date (link das páginas por tipo): abre já com o filtro marcado.
+	let filter = $state<PlaceFilter>(findPlaceType(page.url.searchParams.get('filtro'))?.filter ?? 'none');
 	let search = $state('');
 	let placePanel = $state<PlacePanelState | null>(null);
 	// Celular: ponto tocado (painel de baixo) e caixa do topo encolhida ao arrastar o mapa.

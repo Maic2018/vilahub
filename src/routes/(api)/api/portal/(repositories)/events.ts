@@ -14,3 +14,6 @@ export const findEvents = (areaId: string | null) =>
 		orderBy: { startsAt: 'asc' },
 		include: EVENT_INCLUDE
 	});
+
+export const findEventsByIdPrefix = (prefix: string) =>
+	prisma.event.findMany({ where: { id: { startsWith: prefix } }, take: 2, include: EVENT_INCLUDE });

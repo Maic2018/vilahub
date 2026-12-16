@@ -7,9 +7,11 @@
 		places: Place[];
 		/** Resultado de busca: mostra também a categoria e o bairro de cada lugar. */
 		withContext?: boolean;
+		/** Lista já agrupada por bairro: mostra só a categoria. */
+		withCategory?: boolean;
 	}
 
-	let { places, withContext = false }: Props = $props();
+	let { places, withContext = false, withCategory = false }: Props = $props();
 </script>
 
 <ul class="divide-y divide-gray-100 rounded-2xl bg-white shadow-sm">

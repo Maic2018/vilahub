@@ -18,6 +18,10 @@ export const slugify = (text: string) =>
 export const placePath = (place: Pick<Place, 'id' | 'name'>) =>
 	`/lugar/${[slugify(place.name), place.id.slice(0, ID_PREFIX_LENGTH)].filter(Boolean).join('-')}`;
 
+/** /evento/visita-do-papai-noel-1a2b3c4d: o nome do evento ajuda na busca do Google. */
+export const eventPath = (event: Pick<CommunityEvent, 'id' | 'title'>) =>
+	`/evento/${[slugify(event.title), event.id.slice(0, ID_PREFIX_LENGTH)].filter(Boolean).join('-')}`;
+
 export const idPrefixFromSlug = (slug: string) => slug.slice(-ID_PREFIX_LENGTH);
 
 /** Página do bairro/comunidade com os lugares agrupados por categoria. */
@@ -107,17 +111,20 @@ export function sitemapXml(origin: string, paths: string[]) {
 
 /**
  * Todas as páginas públicas: as fixas, uma por bairro/comunidade com pontos, o mural das áreas com eventos
- * (mural vazio não interessa ao Google) e uma por ponto.
+ * (mural vazio não interessa ao Google), os tipos de lugar com pontos, uma por ponto e uma por evento futuro.
  */
-export function sitemapPaths(places: Place[], areaSlugs: string[], muralSlugs: string[] = []) {
+export function sitemapPaths(places: Place[], areaSlugs: string[], muralSlugs: string[] = [], typePaths: string[] = [], events: Pick<CommunityEvent, 'id' | 'title'>[] = []) {
 	return [
 		'/',
 		'/lugares',
+		'/lugares/por-tipo',
 		'/mural',
 		'/sobre',
 		'/contato',
 		...areaSlugs.map(areaPath),
+		...typePaths,
 		...muralSlugs.map(muralPath),
-		...places.map(placePath)
+		...places.map(placePath),
+		...events.map(eventPath)
 	];
 }

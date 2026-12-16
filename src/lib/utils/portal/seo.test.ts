@@ -41,16 +41,21 @@ test('dados estruturados do ponto e proteção contra fechar a tag script', () =
 });
 
 test('sitemap lista páginas fixas, áreas com pontos e pontos', () => {
-	const paths = sitemapPaths([bakery], ['betania'], ['vila-estrela']);
+	const paths = sitemapPaths([bakery], ['betania'], ['vila-estrela'], ['/lugares/por-tipo/para-date'], [
+		{ id: '9f8e7d6c-0000-4000-8000-000000000000', title: 'Feira de Natal!' }
+	]);
 	assert.deepEqual(paths, [
 		'/',
 		'/lugares',
+		'/lugares/por-tipo',
 		'/mural',
 		'/sobre',
 		'/contato',
 		'/lugares/betania',
+		'/lugares/por-tipo/para-date',
 		'/mural/vila-estrela',
-		'/lugar/padaria-pao-cia-1a2b3c4d'
+		'/lugar/padaria-pao-cia-1a2b3c4d',
+		'/evento/feira-de-natal-9f8e7d6c'
 	]);
 	assert.equal(muralPath('betania'), '/mural/betania');
 	assert.equal(muralPath('bh'), '/mural', 'cidade toda fica no endereço curto');

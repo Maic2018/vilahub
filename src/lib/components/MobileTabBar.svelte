@@ -60,7 +60,7 @@
 	{:else}
 		<a href="{mapHref}{area ? '&' : '?'}sugerir=1" class="tab"><span class="plus">+</span>Sugerir</a>
 	{/if}
-	<a href={area ? muralPath(area) : '/mural'} aria-current={route.startsWith('/(portal)/mural') ? 'page' : undefined} class="tab">
+	<a href={area ? muralPath(area) : '/mural'} aria-current={(route.startsWith('/(portal)/mural') || route.startsWith('/(portal)/evento')) ? 'page' : undefined} class="tab">
 		<span class="tab-icon">📅</span>Mural
 	</a>
 	<button type="button" onclick={() => (moreOpen = !moreOpen)} aria-expanded={moreOpen} aria-current={moreCurrent ? 'page' : undefined} class="tab">
