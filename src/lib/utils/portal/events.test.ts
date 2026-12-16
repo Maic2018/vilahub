@@ -63,7 +63,7 @@ test('monta o email de sugestão sem deixar o título quebrar o assunto', () => 
 		},
 		'Parque Jacques Cousteau'
 	);
-	assert.equal(email.subject, '[Mundarela] Sugestão de evento: Feira Bcc: alguem@exemplo.com');
+	assert.equal(email.subject, '[Mundalera] Sugestão de evento: Feira Bcc: alguem@exemplo.com');
 	assert.match(email.text, /Ponto do mapa: Parque Jacques Cousteau/);
 	assert.match(email.text, /Data: .*20 de dezembro de 2026 · 10:00/);
 	assert.match(email.text, /startsAt = 2026-12-20T13:00:00.000Z/);

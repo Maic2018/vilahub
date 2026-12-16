@@ -1,4 +1,4 @@
-# Imagem da Mundarela para a Fly.io (ver fly.toml e "Publicar" no README).
+# Imagem da Mundalera para a Fly.io (ver fly.toml e "Publicar" no README).
 FROM node:22-slim AS build
 WORKDIR /app
 # O Prisma precisa do OpenSSL.

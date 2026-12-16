@@ -3,15 +3,15 @@
 </script>
 
 <PageMeta
-	title="Sobre a Mundarela"
-	description="A Mundarela é o mapa feito pela comunidade: comércios, serviços, praças, igrejas e eventos de cada bairro, vila e aglomerado, num só lugar."
+	title="Sobre a Mundalera"
+	description="A Mundalera é o mapa feito pela comunidade: comércios, serviços, praças, igrejas e eventos de cada bairro, vila e aglomerado, num só lugar."
 />
 
 <main class="mx-auto min-h-dvh max-w-2xl space-y-6 bg-gray-50 p-4">
 	<header class="flex items-center justify-between">
 		<div>
 			<p class="text-xs font-medium tracking-wide text-indigo-600 uppercase">Sobre</p>
-			<h1 class="text-3xl font-extrabold text-gray-900">Mundarela</h1>
+			<h1 class="text-3xl font-extrabold text-gray-900">Mundalera</h1>
 		</div>
 		<a href="/" class="text-sm font-medium text-indigo-600 hover:underline">← Mapa</a>
 	</header>
@@ -19,7 +19,7 @@
 	<section class="space-y-3 rounded-2xl bg-white p-4 text-gray-700 shadow-sm">
 		<img src="/icon-512.png" alt="" class="h-16 w-16" />
 		<p>
-			A <strong>Mundarela</strong> é o mapa da comunidade: comércios, serviços, restaurantes, igrejas, praças e eventos de
+			A <strong>Mundalera</strong> é o mapa da comunidade: comércios, serviços, restaurantes, igrejas, praças e eventos de
 			cada bairro, vila e aglomerado, num só lugar. Começou no Betânia, já cobre Belo Horizonte inteira e quer chegar ao
 			Brasil todo.
 		</p>
@@ -30,17 +30,14 @@
 	</section>
 
 	<section class="space-y-3 rounded-2xl bg-white p-4 text-gray-700 shadow-sm">
-		<h2 class="text-lg font-bold text-gray-900">Por que Mundarela?</h2>
+		<h2 class="text-lg font-bold text-gray-900">Por que Mundalera?</h2>
 		<p>
-			O nome junta <strong>mundo</strong> com o jeito carinhoso das palavras que terminam em <em>-ela</em>, como
-			<em>ruela</em>, <em>viela</em> e <em>janela</em>. É o mundo que cabe na sua rua.
+			O nome junta <strong>mundo</strong> com <strong>galera</strong>. É o mundo da galera do seu bairro: a padaria da
+			esquina, a feira de domingo, a festa da praça, o vizinho que conserta tudo.
 		</p>
 		<p>
-			Lembra também o <em>mundaréu</em>: aquele monte de gente e de coisa boa que existe perto de casa e que a gente nem
-			sempre conhece. A padaria da esquina, a feira de domingo, a festa da praça, o vizinho que conserta tudo.
-		</p>
-		<p>
-			A ideia é simples: cada bairro é um pequeno mundo, e a Mundarela ajuda você a descobrir o seu.
+			Cada bairro, vila e aglomerado é um pequeno mundo, cheio de coisa boa que a gente nem sempre conhece. A Mundalera
+			junta tudo num lugar só, feito pela própria galera.
 		</p>
 	</section>
 

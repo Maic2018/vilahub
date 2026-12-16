@@ -113,7 +113,7 @@ export function formatPlaceSuggestionEmail(place: PlaceSuggestion) {
 	const address = [place.street, place.detail].filter(Boolean).join(', ');
 	const mapsSearch = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([address, place.neighborhood, CITY.replace(' · ', ' - ')].filter(Boolean).join(', '))}`;
 	const lines = [
-		'Nova sugestão de ponto enviada pelo mapa da Mundarela.',
+		'Nova sugestão de ponto enviada pelo mapa da Mundalera.',
 		'',
 		`Nome: ${place.name}`,
 		`Categoria: ${CATEGORIES[place.category].label}`,
@@ -134,7 +134,7 @@ export function formatPlaceSuggestionEmail(place: PlaceSuggestion) {
 				]
 			: ['latitude/longitude: abra o link abaixo, clique com o botão direito no local e copie as coordenadas.', mapsSearch])
 	];
-	return { subject: `[Mundarela] Sugestão de ponto: ${place.name.replace(/\s+/g, ' ')}`, text: lines.join('\n') };
+	return { subject: `[Mundalera] Sugestão de ponto: ${place.name.replace(/\s+/g, ' ')}`, text: lines.join('\n') };
 }
 
 /** Ponto como está no banco, sem o que a API calcula a partir das áreas. */
@@ -175,7 +175,7 @@ export function formatPlaceChangeEmail(current: PlaceRecord, suggestion: PlaceSu
 	if (!closed && changes.length === 0) return null;
 
 	const lines = [
-		'Sugestão de alteração de ponto enviada pelo mapa da Mundarela.',
+		'Sugestão de alteração de ponto enviada pelo mapa da Mundalera.',
 		'',
 		`Ponto: ${current.name} (${current.address ?? 'sem endereço'})`,
 		`id = ${current.id}`,
@@ -185,5 +185,5 @@ export function formatPlaceChangeEmail(current: PlaceRecord, suggestion: PlaceSu
 		'Para aplicar, edite (ou apague) o Place com esse id no Prisma Studio (npm run studio).',
 		'Atenção: um novo npm run import:osm sobrescreve edições em pontos que vieram do OpenStreetMap.'
 	];
-	return { subject: `[Mundarela] Alteração de ponto: ${current.name.replace(/\s+/g, ' ')}`, text: lines.join('\n') };
+	return { subject: `[Mundalera] Alteração de ponto: ${current.name.replace(/\s+/g, ' ')}`, text: lines.join('\n') };
 }

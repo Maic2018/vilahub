@@ -1,4 +1,4 @@
-# Mundarela
+# Mundalera
 
 Mapa dos bairros, vilas e aglomerados de Belo Horizonte - MG (começa no Betânia): comércio, igrejas,
 escolas, saúde, praças, turismo e serviços, com busca, filtro por categoria e atalhos para
@@ -103,9 +103,9 @@ grep -E "^(SMTP_USER|SMTP_PASS|NOTIFY_EMAIL)=" .env | fly secrets import
 fly deploy --ha=false                            # SQLite = uma máquina só
 ```
 
-Domínio: `www.mundarela.com.br` (DNS no registro.br: A/AAAA de `@` e `www` com os IPs de `fly ips list`; certificados com
-`fly certs add`). `fly secrets set CANONICAL_HOST=www.mundarela.com.br` faz os outros endereços (sem `www`, `hubcity.com.br`,
-variações do nome e `vilahub.fly.dev`) redirecionarem (301) para ele.
+Domínio: `www.mundalera.com.br` (DNS no registro.br: A/AAAA de `@` e `www` com os IPs de `fly ips list`; certificados com
+`fly certs add`). `fly secrets set CANONICAL_HOST=www.mundalera.com.br` faz os outros endereços (sem `www`, `hubcity.com.br`,
+`mundarela.com.br` e outras variações do nome e `vilahub.fly.dev`) redirecionarem (301) para ele.
 
 Atualizar o site: `fly deploy`. Backup do banco: `fly ssh sftp get /data/vilahub.db vilahub-backup.db`.
 

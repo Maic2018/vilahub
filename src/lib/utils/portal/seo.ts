@@ -3,7 +3,7 @@ import type { Category, Place } from '$lib/types/portal/places';
 import { inArea } from './areas.ts';
 import { CATEGORIES, normalizeText } from './places.ts';
 
-export const SITE_NAME = 'Mundarela';
+export const SITE_NAME = 'Mundalera';
 const CITY_NAME = 'Belo Horizonte';
 const REGION = 'MG';
 // 8 caracteres do uuid (4 bilhões de combinações) bastam para os milhares de pontos da cidade.

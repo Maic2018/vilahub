@@ -49,12 +49,12 @@ export function formatContactEmail(contactMessage: ContactMessage) {
 	const preview = contactMessage.message.replace(/\s+/g, ' ').slice(0, SUBJECT_PREVIEW_LENGTH);
 	const replyTo = contactMessage.contact && EMAIL_PATTERN.test(contactMessage.contact) ? contactMessage.contact : undefined;
 	const text = [
-		`${label} enviada pela Mundarela.`,
+		`${label} enviada pela Mundalera.`,
 		'',
 		`Nome: ${contactMessage.name ?? '-'}`,
 		`Contato: ${contactMessage.contact ?? '-'}`,
 		'',
 		contactMessage.message
 	].join('\n');
-	return { subject: `[Mundarela] ${label}: ${preview}`, text, replyTo };
+	return { subject: `[Mundalera] ${label}: ${preview}`, text, replyTo };
 }

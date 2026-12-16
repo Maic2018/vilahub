@@ -15,6 +15,6 @@ test('responde direto para a pessoa quando ela deixa email', () => {
 	const base = { kind: 'feedback' as const, name: 'Ana', message: 'Gostei muito!\nParabéns pelo projeto.' };
 	const withEmail = formatContactEmail({ ...base, contact: 'ana@exemplo.com' });
 	assert.equal(withEmail.replyTo, 'ana@exemplo.com');
-	assert.equal(withEmail.subject, '[Mundarela] Feedback: Gostei muito! Parabéns pelo projeto.');
+	assert.equal(withEmail.subject, '[Mundalera] Feedback: Gostei muito! Parabéns pelo projeto.');
 	assert.equal(formatContactEmail({ ...base, contact: '31 99999-0000' }).replyTo, undefined);
 });

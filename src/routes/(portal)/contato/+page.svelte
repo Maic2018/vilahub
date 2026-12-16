@@ -25,14 +25,14 @@
 
 <PageMeta
 	title="Fale conosco"
-	description="Mande sugestões de melhoria, elogios, reclamações ou fale com a equipe da Mundarela."
+	description="Mande sugestões de melhoria, elogios, reclamações ou fale com a equipe da Mundalera."
 />
 
 <main class="mx-auto min-h-dvh max-w-2xl space-y-6 bg-gray-50 p-4">
 	<header class="flex items-center justify-between">
 		<div>
 			<p class="text-xs font-medium tracking-wide text-indigo-600 uppercase">Fale conosco</p>
-			<h1 class="text-3xl font-extrabold text-gray-900">Mundarela</h1>
+			<h1 class="text-3xl font-extrabold text-gray-900">Mundalera</h1>
 			<p class="text-sm text-gray-500">Ideias, elogios, problemas: tudo ajuda a melhorar.</p>
 		</div>
 		<a href="/" class="text-sm font-medium text-indigo-600 hover:underline">← Mapa</a>

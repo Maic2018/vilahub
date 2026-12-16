@@ -19,7 +19,7 @@ export async function sendNotificationEmail(subject: string, text: string, reply
 		auth: { user: SMTP_USER, pass: SMTP_PASS }
 	});
 	try {
-		await transport.sendMail({ from: `Mundarela <${SMTP_USER}>`, to: NOTIFY_EMAIL, replyTo, subject, text });
+		await transport.sendMail({ from: `Mundalera <${SMTP_USER}>`, to: NOTIFY_EMAIL, replyTo, subject, text });
 	} catch (sendError) {
 		console.error('Falha ao enviar email', sendError);
 		error(502, 'Não foi possível enviar agora. Tente mais tarde.');
