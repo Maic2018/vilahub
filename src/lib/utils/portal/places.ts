@@ -187,3 +187,56 @@ export function formatPlaceChangeEmail(current: PlaceRecord, suggestion: PlaceSu
 	];
 	return { subject: `[Mundalera] Alteração de ponto: ${current.name.replace(/\s+/g, ' ')}`, text: lines.join('\n') };
 }
+
+// Mesmo ponto no mapa: a menos disso, os ícones ficam um em cima do outro (mesma casa, mesma loja).
+const SAME_SPOT_METERS = 4;
+// Mesmo endereço com número = mesmo prédio, desde que perto (o OSM às vezes erra o número de um deles).
+const SAME_BUILDING_METERS = 40;
+const METERS_PER_DEGREE = 111_000;
+
+const metersBetween = (a: MapPoint, b: MapPoint) => {
+	const longitudeScale = Math.cos((a.latitude * Math.PI) / 180);
+	return Math.hypot(a.latitude - b.latitude, (a.longitude - b.longitude) * longitudeScale) * METERS_PER_DEGREE;
+};
+
+// Só endereço com número conta: "Rua Ophil Ribeiro" sozinho junta lugares da rua inteira.
+const buildingKey = (address: string | null) =>
+	address && /,\s*\d/.test(address) ? normalizeText(address).replace(/\s+/g, ' ').trim() : null;
+
+/**
+ * Lugares que caem no mesmo ponto do mapa (prédio, galeria, casa com mais de um negócio).
+ * Grupos de 2 ou mais viram um ícone só, que abre ("explode") ao clicar. Ordem dos grupos segue a dos lugares.
+ */
+export function groupSameSpot<T extends Pick<Place, 'address' | 'latitude' | 'longitude'>>(places: T[]): T[][] {
+	const parent = places.map((_, index) => index);
+	const root = (index: number): number => (parent[index] === index ? index : (parent[index] = root(parent[index])));
+	const join = (a: number, b: number) => (parent[root(b)] = root(a));
+
+	const byBuilding = new Map<string, number>();
+	places.forEach((place, index) => {
+		const key = buildingKey(place.address);
+		const first = key ? byBuilding.get(key) : undefined;
+		if (key && first === undefined) byBuilding.set(key, index);
+		else if (first !== undefined && metersBetween(places[first], place) <= SAME_BUILDING_METERS) join(first, index);
+	});
+	// Grade de ~4 m: só compara com os vizinhos de célula, em vez de todos com todos (milhares de pontos).
+	const cellSize = SAME_SPOT_METERS / METERS_PER_DEGREE;
+	const cells = new Map<string, number[]>();
+	const cellOf = (place: T) => [Math.floor(place.latitude / cellSize), Math.floor(place.longitude / cellSize)];
+	places.forEach((place, index) => {
+		const [row, column] = cellOf(place);
+		for (let dRow = -1; dRow <= 1; dRow++)
+			for (let dColumn = -1; dColumn <= 1; dColumn++)
+				for (const other of cells.get(`${row + dRow}:${column + dColumn}`) ?? [])
+					if (metersBetween(places[other], place) <= SAME_SPOT_METERS) join(other, index);
+		const key = `${row}:${column}`;
+		cells.set(key, [...(cells.get(key) ?? []), index]);
+	});
+
+	const groups = new Map<number, T[]>();
+	places.forEach((place, index) => {
+		const key = root(index);
+		groups.set(key, [...(groups.get(key) ?? []), place]);
+	});
+	return [...groups.values()];
+}

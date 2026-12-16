@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Place } from '$lib/types/portal/places';
-import { formatPlaceChangeEmail, formatPlaceSuggestionEmail, isOnStreet, matchesSearch, placeFormValues, streetAt, validatePlaceSuggestion } from './places.ts';
+import { formatPlaceChangeEmail, formatPlaceSuggestionEmail, isOnStreet, matchesSearch, placeFormValues, streetAt, validatePlaceSuggestion, groupSameSpot } from './places.ts';
 
 const bikeShop: Place = {
 	id: '1',
@@ -106,4 +106,22 @@ test('sugestão de alteração lista só o que mudou', () => {
 
 	const closed = formatPlaceChangeEmail(bakery, { ...unchanged, description: bakery.description }, true);
 	assert.match(closed?.text ?? '', /fechou ou não existe mais/);
+});
+
+test('junta no mesmo ícone só os lugares do mesmo prédio ou do mesmo ponto', () => {
+	const at = (address: string | null, latitude: number, longitude: number, id: string) => ({ id, address, latitude, longitude });
+	const groups = groupSameSpot([
+		at('Rua da Bahia, 1172', -19.92, -43.94, 'bar'),
+		at('Rua da Bahia, 1172', -19.92008, -43.94, 'chopp'), // ~9 m: mesmo prédio
+		at('Rua Ophil Ribeiro', -19.9659, -43.983, 'gas'),
+		at('Rua Ophil Ribeiro', -19.9661, -43.9827, 'eletrica'), // sem número: não junta
+		at('Avenida Carlos Luz, 3001', -19.87, -43.97, 'mercado'),
+		at('Avenida Carlos Luz, 3001', -19.872, -43.97, 'restaurante'), // ~220 m: número errado no OSM
+		at(null, -19.95, -43.99, 'pizza'),
+		at('Rua X, 5', -19.95002, -43.99, 'pizzaria') // ~2 m: mesmo ponto, mesmo sem endereço igual
+	]);
+	assert.deepEqual(
+		groups.map((group) => group.map((place) => place.id)),
+		[['bar', 'chopp'], ['gas'], ['eletrica'], ['mercado'], ['restaurante'], ['pizza', 'pizzaria']]
+	);
 });

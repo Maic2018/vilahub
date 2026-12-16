@@ -5,7 +5,7 @@
 	import type { AreaOutline } from '$lib/types/portal/areas';
 	import type { Category, MapPoint, Place, PlaceDot } from '$lib/types/portal/places';
 	import { AREA_KINDS } from '$lib/utils/portal/areas';
-	import { CATEGORIES, directionsLink, whatsappLink } from '$lib/utils/portal/places';
+	import { CATEGORIES, directionsLink, groupSameSpot, whatsappLink } from '$lib/utils/portal/places';
 	import { placePath } from '$lib/utils/portal/seo';
 
 	export interface MapView {
@@ -59,28 +59,117 @@
 	// Fora do estado reativo: só cache. Marcador criado uma vez por ponto e reaproveitado ao voltar.
 	const markersById = new Map<string, Leaflet.Marker>();
 	const placesById = new Map<string, Place>();
+	// Vários lugares no mesmo prédio: um ícone com o número, que abre ("explode") ao clicar.
+	const stacksByKey = new Map<string, Leaflet.Marker>();
+	type Spider = { key: string; stack: Leaflet.Marker; members: Leaflet.Marker[]; legs: Leaflet.Polyline[] };
+	let spider: Spider | null = null;
+
+	const SPIDER_MIN_RADIUS = 52;
+	const SPIDER_SPACING = 40; // px entre ícones abertos (o ícone tem 36)
+	const SPIDER_CIRCLE_MAX = 8; // acima disso, espiral (círculo ficaria grande demais)
+
+	function placeMarker(L: typeof Leaflet, leafletMap: Leaflet.Map, place: Place) {
+		placesById.set(place.id, place);
+		const existing = markersById.get(place.id);
+		if (existing) return existing;
+		const created = L.marker([place.latitude, place.longitude], { icon: pin(L, place.category), title: place.name })
+			// autoPan desligado: o flyTo já centraliza o ponto e os dois movimentos brigam.
+			.bindPopup(() => popup(placesById.get(place.id) ?? place), { autoPan: false })
+			.on('click', () => {
+				// Aberto do grupo: só mostra o popup (mexer no mapa fecharia o grupo aberto).
+				if (spider?.members.includes(created)) return;
+				focus(leafletMap, created.getLatLng(), Math.max(leafletMap.getZoom(), FOCUS_ZOOM));
+			});
+		markersById.set(place.id, created);
+		return created;
+	}
+
+	/** Posições em volta do centro, em pixels: círculo para poucos, espiral para muitos. */
+	function spiderOffsets(count: number): [number, number][] {
+		if (count <= SPIDER_CIRCLE_MAX) {
+			const radius = Math.max(SPIDER_MIN_RADIUS, (SPIDER_SPACING * count) / (2 * Math.PI));
+			return Array.from({ length: count }, (_, index) => {
+				const angle = (index / count) * 2 * Math.PI - Math.PI / 2;
+				return [Math.cos(angle) * radius, Math.sin(angle) * radius];
+			});
+		}
+		let angle = 0;
+		let radius = SPIDER_MIN_RADIUS * 0.8;
+		return Array.from({ length: count }, () => {
+			angle += SPIDER_SPACING / radius;
+			radius += (SPIDER_SPACING / (2 * Math.PI)) * (SPIDER_SPACING / radius);
+			return [Math.cos(angle) * radius, Math.sin(angle) * radius];
+		});
+	}
+
+	function collapse() {
+		if (!spider) return;
+		for (const marker of spider.members) {
+			marker.closePopup();
+			marker.remove();
+		}
+		for (const leg of spider.legs) leg.remove();
+		spider.stack.setOpacity(1);
+		spider = null;
+	}
+
+	function spiderfy(L: typeof Leaflet, leafletMap: Leaflet.Map, key: string, stack: Leaflet.Marker, group: Place[]) {
+		collapse();
+		const center = stack.getLatLng();
+		const centerPoint = leafletMap.latLngToLayerPoint(center);
+		const offsets = spiderOffsets(group.length);
+		const opened: Spider = { key, stack, members: [], legs: [] };
+		group.forEach((place, index) => {
+			const position = leafletMap.layerPointToLatLng(centerPoint.add(offsets[index]));
+			opened.legs.push(
+				L.polyline([center, position], { color: '#1e1240', weight: 1.5, opacity: 0.45, interactive: false }).addTo(leafletMap)
+			);
+			opened.members.push(placeMarker(L, leafletMap, place).setLatLng(position).addTo(leafletMap));
+		});
+		stack.setOpacity(0.35);
+		spider = opened;
+	}
 
 	$effect(() => {
 		if (!map || !leaflet) return;
 		const L = leaflet;
 		const leafletMap = map;
-		const visibleIds = new Set<string>();
-		for (const place of visiblePlaces) {
-			visibleIds.add(place.id);
-			placesById.set(place.id, place);
-			let marker = markersById.get(place.id);
-			if (!marker) {
-				const created = L.marker([place.latitude, place.longitude], { icon: pin(L, place.category), title: place.name })
-					// autoPan desligado: o flyTo já centraliza o ponto e os dois movimentos brigam.
-					.bindPopup(() => popup(placesById.get(place.id) ?? place), { autoPan: false })
-					.on('click', () => focus(leafletMap, created.getLatLng(), Math.max(leafletMap.getZoom(), FOCUS_ZOOM)));
-				marker = created;
-				markersById.set(place.id, marker);
+		const keep = new Set<Leaflet.Marker>();
+		for (const group of groupSameSpot(visiblePlaces)) {
+			if (group.length === 1) {
+				const marker = placeMarker(L, leafletMap, group[0]).setLatLng([group[0].latitude, group[0].longitude]);
+				keep.add(marker.addTo(leafletMap));
+				continue;
 			}
-			marker.addTo(leafletMap);
+			const key = group.map((place) => place.id).join('|');
+			let stack = stacksByKey.get(key);
+			if (!stack) {
+				const latitude = group.reduce((sum, place) => sum + place.latitude, 0) / group.length;
+				const longitude = group.reduce((sum, place) => sum + place.longitude, 0) / group.length;
+				const created = L.marker([latitude, longitude], { icon: stackPin(L, group), title: `${group.length} lugares neste endereço` });
+				created.on('click', (event) => {
+					L.DomEvent.stopPropagation(event);
+					if (spider?.key === key) return collapse();
+					// Longe: aproxima primeiro, senão os ícones abertos cobririam meio bairro.
+					if (leafletMap.getZoom() < FOCUS_ZOOM) {
+						collapse();
+						leafletMap.once('moveend', () => spiderfy(L, leafletMap, key, created, groupById(key)));
+						focus(leafletMap, created.getLatLng(), FOCUS_ZOOM);
+					} else spiderfy(L, leafletMap, key, created, groupById(key));
+				});
+				stacksByKey.set(key, created);
+				stack = created;
+			}
+			for (const place of group) placesById.set(place.id, place);
+			keep.add(stack.addTo(leafletMap));
 		}
-		for (const [id, marker] of markersById) if (!visibleIds.has(id)) marker.remove();
+		// Grupo aberto que continua na tela fica aberto (a cidade toda recarrega os pontos a cada movimento).
+		if (spider && !keep.has(spider.stack)) collapse();
+		for (const marker of spider?.members ?? []) keep.add(marker);
+		for (const marker of [...markersById.values(), ...stacksByKey.values()]) if (!keep.has(marker)) marker.remove();
 	});
+
+	const groupById = (key: string) => key.split('|').flatMap((id) => placesById.get(id) ?? []);
 
 	$effect(() => {
 		if (!map || !leaflet || !pickedPoint) return;
@@ -213,6 +302,9 @@
 				onviewchange?.({ south: bounds.getSouth(), west: bounds.getWest(), north: bounds.getNorth(), east: bounds.getEast(), zoom: leafletMap.getZoom() });
 			};
 			leafletMap.on('moveend', reportView);
+			// Grupo aberto é desenhado em pixels: mudar o zoom ou clicar fora fecha.
+			leafletMap.on('zoomstart', collapse);
+			leafletMap.on('click', collapse);
 
 			canvas = L.canvas({ padding: 0.5 });
 			leaflet = L;
@@ -270,6 +362,19 @@
 			iconSize: [36, 36],
 			iconAnchor: [18, 18],
 			popupAnchor: [0, -18]
+		});
+	}
+
+	// Ícone do prédio: a categoria, se todos forem iguais; senão um prédio. O número diz quantos lugares tem ali.
+	function stackPin(L: typeof Leaflet, group: Place[]) {
+		const [first] = group;
+		const same = group.every((place) => place.category === first.category);
+		const { color, emoji } = same ? CATEGORIES[first.category] : { color: '#1e1240', emoji: '🏢' };
+		return L.divIcon({
+			className: '',
+			html: `<div class="relative flex h-10 w-10 items-center justify-center rounded-full border-2 border-white text-lg shadow-md ring-2 ring-white/60" style="background:${color}">${emoji}<span class="absolute -top-1.5 -right-1.5 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-white bg-magenta px-1 text-[11px] leading-none font-bold text-white">${group.length}</span></div>`,
+			iconSize: [40, 40],
+			iconAnchor: [20, 20]
 		});
 	}
 
