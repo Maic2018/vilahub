@@ -120,6 +120,9 @@ body {
 	}
 }
 
+/* Só no app instalado na tela inicial (sem a barra do navegador): no navegador, o site fica como na web. */
+@custom-variant app (@media (display-mode: standalone));
+
 /* Fileira de filtros que rola para o lado (celular): some suave nas beiradas em vez de cortar um botão no meio. */
 @utility fade-edges {
 	@media (width < 40rem) {

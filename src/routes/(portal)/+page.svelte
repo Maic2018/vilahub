@@ -298,8 +298,8 @@
 					</p>
 				</div>
 
-				<!-- No celular, Mural e Sugerir ficam na barra de baixo. -->
-				<div class="hidden shrink-0 gap-2 sm:flex">
+				<!-- No app instalado, Mural e Sugerir ficam na barra de baixo. -->
+				<div class="flex shrink-0 gap-2 max-sm:app:hidden">
 					<a
 						href={muralPath(data.slug)}
 						aria-label="Mural de eventos"
@@ -377,11 +377,11 @@
 		</div>
 	</header>
 
-	<nav aria-label="Mais" class="absolute bottom-6 left-3 z-[1000] hidden gap-2 sm:flex">
+	<nav aria-label="Mais" class="absolute bottom-6 left-3 z-[1000] flex gap-1.5 max-sm:app:hidden sm:gap-2">
 		{#each [{ href: area ? areaPath(area.slug) : '/lugares', label: '📋 Lugares' }, { href: '/sobre', label: 'ℹ️ Sobre' }, { href: '/contato', label: '💬 Fale conosco' }] as link (link.label)}
 			<a
 				href={link.href}
-				class="rounded-full bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-lg ring-1 ring-black/5 hover:bg-gray-50"
+				class="rounded-full bg-white px-3 py-1.5 text-xs font-medium text-gray-700 shadow-lg ring-1 ring-black/5 hover:bg-gray-50 sm:px-4 sm:py-2 sm:text-sm"
 			>
 				{link.label}
 			</a>

@@ -6,7 +6,7 @@
 
 	let { children } = $props();
 
-	// Barra de baixo do celular nas páginas do portal (o mapa tem a dele, presa ao layout de tela cheia).
+	// Barra de baixo do app instalado nas páginas do portal (o mapa tem a dele, presa ao layout de tela cheia).
 	const route = $derived(page.route.id ?? '');
 	const tabBar = $derived(route.startsWith('/(portal)/'));
 	const tabArea = $derived(page.params.area ?? page.data.place?.areaSlug ?? page.data.event?.area?.slug ?? null);
@@ -28,8 +28,8 @@
 
 {#if tabBar}
 	<!-- Espaço no fim da página para a barra fixa não cobrir o conteúdo. -->
-	<div aria-hidden="true" class="h-[calc(4.25rem+env(safe-area-inset-bottom))] sm:hidden"></div>
-	<div class="fixed inset-x-0 bottom-0 z-[1200] sm:hidden">
+	<div aria-hidden="true" class="hidden h-[calc(4.25rem+env(safe-area-inset-bottom))] max-sm:app:block"></div>
+	<div class="fixed inset-x-0 bottom-0 z-[1200] hidden max-sm:app:block">
 		<MobileTabBar area={tabArea} />
 	</div>
 {/if}

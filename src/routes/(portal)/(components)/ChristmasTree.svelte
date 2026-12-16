@@ -1,7 +1,7 @@
 <!-- Arvorezinha de Natal no canto de baixo, dentro da caixa do topo (atrás do conteúdo). Só enfeite. -->
 <span
 	aria-hidden="true"
-	class="tree pointer-events-none absolute top-3 right-3 -z-10 text-3xl leading-none select-none sm:top-auto sm:right-4 sm:bottom-3 sm:text-4xl"
+	class="tree pointer-events-none absolute top-14 right-4 -z-10 text-3xl leading-none select-none max-sm:app:top-3 max-sm:app:right-3 sm:top-auto sm:right-4 sm:bottom-3 sm:text-4xl"
 	>🎄</span
 >
 

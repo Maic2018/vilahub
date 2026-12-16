@@ -19,11 +19,14 @@
 />
 
 <main class="mx-auto min-h-dvh max-w-2xl space-y-6 bg-gray-50 p-4">
-	<header>
-		<BrandMark />
-		<p class="mt-3 text-sm font-semibold text-magenta">Lugares</p>
-		<h1 class="font-poster mt-1 text-4xl text-gray-900 sm:text-5xl">Belo Horizonte</h1>
-		<p class="mt-2 text-sm text-gray-500">Escolha o que você procura e veja a lista de lugares.</p>
+	<header class="flex items-center justify-between">
+		<div>
+			<BrandMark />
+			<p class="mt-3 text-sm font-semibold text-magenta">Lugares</p>
+			<h1 class="font-poster mt-1 text-4xl text-gray-900 sm:text-5xl">Belo Horizonte</h1>
+			<p class="mt-2 text-sm text-gray-500">Escolha o que você procura e veja a lista de lugares.</p>
+		</div>
+		<a href="/" class="shrink-0 text-sm font-medium whitespace-nowrap text-indigo-600 hover:underline max-sm:app:hidden">← Mapa</a>
 	</header>
 
 	<LugaresTabs current="type" />

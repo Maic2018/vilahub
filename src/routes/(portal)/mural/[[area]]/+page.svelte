@@ -60,7 +60,7 @@
 				{/if}
 			</p>
 		</div>
-		<a href="/?area={data.slug}" class="shrink-0 max-sm:hidden rounded-full bg-white px-3 py-1.5 text-sm font-medium text-gray-700 ring-1 ring-gray-200 hover:bg-gray-100">🗺️ Mapa</a>
+		<a href="/?area={data.slug}" class="shrink-0 max-sm:app:hidden rounded-full bg-white px-3 py-1.5 text-sm font-medium text-gray-700 ring-1 ring-gray-200 hover:bg-gray-100">🗺️ Mapa</a>
 	</header>
 
 	<input

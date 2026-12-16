@@ -39,7 +39,7 @@
 	<BrandMark />
 	<nav class="flex items-center justify-between text-sm font-medium">
 		<a href="/lugares" class="text-indigo-600 hover:underline">← Todos os bairros</a>
-		<a href={`/?area=${area.slug}`} class="text-indigo-600 hover:underline max-sm:hidden">Ver no mapa</a>
+		<a href={`/?area=${area.slug}`} class="text-indigo-600 hover:underline max-sm:app:hidden">Ver no mapa</a>
 	</nav>
 
 	<header>

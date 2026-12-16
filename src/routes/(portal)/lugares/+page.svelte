@@ -85,7 +85,7 @@
 			<h1 class="font-poster mt-1 text-4xl text-gray-900 sm:text-5xl">Belo Horizonte</h1>
 			<p class="mt-2 text-sm text-gray-500">{total} lugares em {data.areas.length} bairros e comunidades</p>
 		</div>
-		<a href="/" class="shrink-0 max-sm:hidden text-sm font-medium whitespace-nowrap text-indigo-600 hover:underline">← Mapa</a>
+		<a href="/" class="shrink-0 max-sm:app:hidden text-sm font-medium whitespace-nowrap text-indigo-600 hover:underline">← Mapa</a>
 	</header>
 
 	<LugaresTabs current="region" />

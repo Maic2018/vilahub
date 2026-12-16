@@ -34,8 +34,9 @@
 
 <main class="mx-auto min-h-dvh max-w-2xl space-y-6 bg-gray-50 p-4">
 	<BrandMark />
-	<nav class="text-sm font-medium">
+	<nav class="flex items-center justify-between text-sm font-medium">
 		<a href={muralHref} class="text-indigo-600 hover:underline">← Eventos {where}</a>
+		<a href={event.area ? `/?area=${event.area.slug}` : '/'} class="text-indigo-600 hover:underline max-sm:app:hidden">Mapa</a>
 	</nav>
 
 	<article class={['overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-gray-200', past && 'opacity-70']}>

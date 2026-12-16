@@ -35,7 +35,7 @@
 			<h1 class="font-poster mt-1 text-4xl text-gray-900 sm:text-5xl">Mundalera</h1>
 			<p class="text-sm text-gray-500">Ideias, elogios, problemas: tudo ajuda a melhorar.</p>
 		</div>
-		<a href="/" class="text-sm max-sm:hidden font-medium text-indigo-600 hover:underline">← Mapa</a>
+		<a href="/" class="text-sm max-sm:app:hidden font-medium text-indigo-600 hover:underline">← Mapa</a>
 	</header>
 
 	<form onsubmit={submit} class="space-y-4 rounded-2xl bg-white p-4 shadow-sm">

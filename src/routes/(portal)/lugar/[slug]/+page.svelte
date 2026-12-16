@@ -31,7 +31,7 @@
 	<BrandMark />
 	<nav class="flex items-center justify-between text-sm font-medium">
 		<a href={backLink} class="text-indigo-600 hover:underline">← {category.label}{areaName ? ` ${inArea(areaName)}` : ''}</a>
-		<a href={place.areaSlug ? `/?area=${place.areaSlug}` : '/?area=bh'} class="text-indigo-600 max-sm:hidden hover:underline">Mapa</a>
+		<a href={place.areaSlug ? `/?area=${place.areaSlug}` : '/?area=bh'} class="text-indigo-600 max-sm:app:hidden hover:underline">Mapa</a>
 	</nav>
 
 	<article class="space-y-4 rounded-2xl bg-white p-4 shadow-sm">

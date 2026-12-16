@@ -3,7 +3,7 @@
 	import { WHOLE_CITY_SLUG } from '$lib/utils/portal/areas';
 	import { areaPath, muralPath } from '$lib/utils/portal/seo';
 
-	// Barra de baixo no celular, igual em todas as páginas do portal. `area` mantém o bairro aberto nos links;
+	// Barra de baixo no app instalado no celular (no navegador fica escondida), igual em todas as páginas do portal. `area` mantém o bairro aberto nos links;
 	// no mapa, `onsuggest` abre o formulário ali mesmo; nas outras páginas, o + leva ao mapa já com ele aberto.
 	let { area: slug = null, onsuggest }: { area?: string | null; onsuggest?: () => void } = $props();
 	// A cidade toda é o padrão do mapa: links sem bairro.
@@ -39,7 +39,7 @@
 
 <nav
 	aria-label="Navegação"
-	class="z-[1200] flex shrink-0 items-end justify-around border-t border-gray-200 bg-white px-1 pt-1.5 pb-[max(0.4rem,env(safe-area-inset-bottom))] sm:hidden"
+	class="z-[1200] hidden shrink-0 items-end justify-around border-t border-gray-200 bg-white px-1 pt-1.5 pb-[max(0.4rem,env(safe-area-inset-bottom))] max-sm:app:flex"
 >
 	{#each tabs as tab (tab.label)}
 		<a href={tab.href} aria-current={tab.current ? 'page' : undefined} class="tab">
