@@ -28,7 +28,8 @@
 	let selectedStreet = $state<Street | null>(null);
 	// Começa desmarcado: o mapa abre limpo, só com os contornos, até escolher uma categoria ou buscar.
 	// ?filtro=para-date (link das páginas por tipo): abre já com o filtro marcado.
-	let filter = $state<PlaceFilter>(findPlaceType(page.url.searchParams.get('filtro'))?.filter ?? 'none');
+	// ?lugar=id: abre na categoria do lugar, para o ponto dele aparecer.
+	let filter = $state<PlaceFilter>(findPlaceType(page.url.searchParams.get('filtro'))?.filter ?? (page.data.focusPlace as Place | null | undefined)?.category ?? 'none');
 	let search = $state('');
 	let placePanel = $state<PlacePanelState | null>(null);
 	// Celular: ponto tocado (painel de baixo) e caixa do topo encolhida ao arrastar o mapa.
@@ -139,7 +140,13 @@
 
 	// Rua escolhida na lista: o mapa amplia nela, mesmo sem pontos.
 	const focusedStreet = $derived(selectedStreet?.name === street ? selectedStreet : null);
-	const places = $derived(isWholeCity ? (citySearch ? searchResults : viewPlaces) : data.places);
+	const loadedPlaces = $derived(isWholeCity ? (citySearch ? searchResults : viewPlaces) : data.places);
+	// O lugar do link entra mesmo na cidade toda, onde os pontos só carregam conforme o mapa mexe.
+	const places = $derived(
+		data.focusPlace && !loadedPlaces.some((place) => place.id === data.focusPlace!.id) && !citySearch
+			? [...loadedPlaces, data.focusPlace]
+			: loadedPlaces
+	);
 	const matchingPlaces = $derived(
 		places.filter((place) => isOnStreet(place, street) && (citySearch || matchesSearch(place, search)))
 	);
@@ -244,6 +251,7 @@
 			if (place) compact = true;
 		}}
 		ondragstart={() => (compact = true)}
+		focusPlace={data.focusPlace}
 		pickedPoint={placePanel?.mode === 'new' ? (placePanel.location ?? null) : null}
 		onpickpoint={(location) => (placePanel = { mode: 'new', place: null, location })}
 		onviewchange={(view) => (mapView = view)}

@@ -40,9 +40,11 @@
 		onplaceselect?: (place: Place | null) => void;
 		/** A pessoa arrastou o mapa (o celular encolhe a caixa do topo). */
 		ondragstart?: () => void;
+		/** Lugar vindo do link da página dele: o mapa chega nele e já o deixa selecionado. */
+		focusPlace?: Place | null;
 	}
 
-	let { areas, onareaclick, visiblePlaces, dots = [], frame, home, topPadding, onsuggestedit, pickedPoint, onpickpoint, onviewchange, onplaceselect, ondragstart }: Props = $props();
+	let { areas, onareaclick, visiblePlaces, dots = [], frame, home, topPadding, onsuggestedit, pickedPoint, onpickpoint, onviewchange, onplaceselect, ondragstart, focusPlace = null }: Props = $props();
 
 	const FALLBACK_ZOOM = 16;
 	const MAX_FIT_ZOOM = 17;
@@ -296,6 +298,32 @@
 		);
 	});
 
+	// Uma vez só, depois do enquadramento: voa até o lugar do link e o seleciona
+	// (celular: painel de baixo; computador: balãozinho; no mesmo endereço de outros, abre o grupo).
+	let focusDone = false;
+	$effect(() => {
+		if (!map || !leaflet || !focusPlace || focusDone) return;
+		const target = focusPlace;
+		if (!visiblePlaces.some((place) => place.id === target.id)) return;
+		focusDone = true;
+		const L = leaflet;
+		const leafletMap = map;
+		const sheet = untrack(() => onplaceselect);
+		const withSheet = Boolean(sheet && isPhone());
+		if (withSheet) sheet!(target);
+		focus(leafletMap, L.latLng(target.latitude, target.longitude), FOCUS_ZOOM, withSheet);
+		if (withSheet) return;
+		leafletMap.once('moveend', () => {
+			const marker = markersById.get(target.id);
+			if (marker && leafletMap.hasLayer(marker)) return marker.openPopup();
+			const key = [...stacksByKey.keys()].find((candidate) => candidate.split('|').includes(target.id));
+			const stack = key && stacksByKey.get(key);
+			if (!key || !stack) return;
+			spiderfy(L, leafletMap, key, stack, groupById(key));
+			markersById.get(target.id)?.openPopup();
+		});
+	});
+
 	onMount(() => {
 		let destroyed = false;
 		let instance: Leaflet.Map | undefined;
@@ -336,7 +364,8 @@
 			leaflet = L;
 			map = leafletMap;
 			reportView();
-			locateUser(L, leafletMap, () => destroyed);
+			// Veio para ver um lugar: não puxa o mapa para onde a pessoa está.
+			if (!untrack(() => focusPlace)) locateUser(L, leafletMap, () => destroyed);
 		})();
 
 		return () => {

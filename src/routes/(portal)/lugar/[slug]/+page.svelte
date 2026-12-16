@@ -16,6 +16,8 @@
 	const place = $derived(data.place);
 	const category = $derived(CATEGORIES[place.category]);
 	const areaName = $derived(place.community ?? place.neighborhood);
+	// O mapa abre na área do lugar já com o ponto dele selecionado.
+	const mapLink = $derived(`/?area=${place.areaSlug ?? 'bh'}&lugar=${place.id}`);
 	const backLink = $derived(place.areaSlug ? `${areaPath(place.areaSlug)}#${categoryAnchor(place.category)}` : '/lugares');
 </script>
 
@@ -29,7 +31,7 @@
 	<BrandMark />
 	<nav class="flex items-center justify-between text-sm font-medium">
 		<a href={backLink} class="text-indigo-600 hover:underline">← {category.label}{areaName ? ` ${inArea(areaName)}` : ''}</a>
-		<a href={place.areaSlug ? `/?area=${place.areaSlug}` : '/?area=bh'} class="text-indigo-600 max-sm:app:hidden hover:underline">Mapa</a>
+		<a href={mapLink} class="text-indigo-600 max-sm:app:hidden hover:underline">Mapa</a>
 	</nav>
 
 	<article class="space-y-4 rounded-2xl bg-white p-4 shadow-sm">
@@ -72,7 +74,7 @@
 		{/key}
 
 		<p class="text-xs text-gray-500">
-			Informação errada ou o lugar fechou? <a href={place.areaSlug ? `/?area=${place.areaSlug}` : "/?area=bh"} class="text-indigo-600 hover:underline">Abra o mapa</a>, clique no ponto e
+			Informação errada ou o lugar fechou? <a href={mapLink} class="text-indigo-600 hover:underline">Abra o mapa</a>, clique no ponto e
 			em "Sugerir alteração".
 		</p>
 	</article>

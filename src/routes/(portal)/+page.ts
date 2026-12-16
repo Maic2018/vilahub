@@ -8,6 +8,8 @@ import type { PageLoad } from './$types';
 // /?area=vila-estrela abre a área; /?area=bh, a cidade toda (pontos carregados conforme o mapa mexe).
 export const load: PageLoad = async ({ fetch, url }) => {
 	const slug = url.searchParams.get('area') ?? DEFAULT_AREA;
+	// ?lugar=id (link da página do lugar): o mapa abre com esse ponto selecionado.
+	const placeId = url.searchParams.get('lugar');
 	const wholeCity = slug === WHOLE_CITY_SLUG;
 	const area = encodeURIComponent(slug);
 
@@ -18,13 +20,22 @@ export const load: PageLoad = async ({ fetch, url }) => {
 		return response.json();
 	}
 
-	const [areas, outlines, detail, places, streets, dots] = await Promise.all([
+	const [areas, outlines, detail, places, streets, dots, focusPlace] = await Promise.all([
 		get<AreaListItem[]>('/api/portal/areas'),
 		wholeCity ? get<AreaOutline[]>('/api/portal/areas?outlines=1') : [],
 		wholeCity ? null : get<AreaDetail>(`/api/portal/areas/${area}`),
 		wholeCity ? [] : get<Place[]>(`/api/portal/places?area=${area}`),
 		wholeCity ? [] : get<Street[]>(`/api/portal/streets?area=${area}`),
-		wholeCity ? get<PlaceDot[]>('/api/portal/places?dots=1') : []
+		wholeCity ? get<PlaceDot[]>('/api/portal/places?dots=1') : [],
+		placeId ? focusPlaceOf(fetch, placeId) : null
 	]);
-	return { slug, areas, outlines, area: detail, places, streets, dots };
+	return { slug, areas, outlines, area: detail, places, streets, dots, focusPlace };
 };
+
+// Lugar que não existe mais: o mapa abre normal, sem ponto selecionado.
+async function focusPlaceOf(fetch: typeof globalThis.fetch, id: string): Promise<Place | null> {
+	const response = await fetch(`/api/portal/places/${encodeURIComponent(id)}`).catch(() => null);
+	if (!response?.ok) return null;
+	const { place }: { place: Place } = await response.json();
+	return place;
+}

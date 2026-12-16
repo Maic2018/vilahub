@@ -6,8 +6,20 @@
 	// Barra de baixo no app instalado no celular (no navegador fica escondida), igual em todas as páginas do portal. `area` mantém o bairro aberto nos links;
 	// no mapa, `onsuggest` abre o formulário ali mesmo; nas outras páginas, o + leva ao mapa já com ele aberto.
 	let { area: slug = null, onsuggest }: { area?: string | null; onsuggest?: () => void } = $props();
+	// Páginas sem bairro (mural geral, Sobre...): os links voltam ao último bairro visto, não à BH toda.
+	const LAST_AREA_KEY = 'mundalera:last-area';
+	let lastArea = $state<string | null>(null);
+	$effect(() => {
+		try {
+			if (slug) localStorage.setItem(LAST_AREA_KEY, slug);
+			lastArea = slug ?? localStorage.getItem(LAST_AREA_KEY);
+		} catch {
+			lastArea = slug;
+		}
+	});
 	// A cidade toda é o padrão do mapa: links sem bairro.
-	const area = $derived(slug === WHOLE_CITY_SLUG ? null : slug);
+	const current = $derived(slug ?? lastArea);
+	const area = $derived(current === WHOLE_CITY_SLUG ? null : current);
 
 	let moreOpen = $state(false);
 	const route = $derived(page.route.id ?? '');
