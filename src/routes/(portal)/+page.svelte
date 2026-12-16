@@ -5,11 +5,12 @@
 	import type { Street } from '$lib/types/portal/streets';
 	import { AREA_KINDS, DEFAULT_AREA, WHOLE_CITY_NAME, WHOLE_CITY_SLUG, inArea } from '$lib/utils/portal/areas';
 	import { isOnStreet, matchesSearch } from '$lib/utils/portal/places';
-	import { moodFor } from '$lib/utils/portal/moods';
+	import { isChristmasSeason, moodFor } from '$lib/utils/portal/moods';
 	import { areaPath, muralPath } from '$lib/utils/portal/seo';
 	import type { PageProps } from './$types';
 	import AreaPicker from './(components)/AreaPicker.svelte';
 	import BrandMark from './(components)/BrandMark.svelte';
+	import SantaHat from './(components)/SantaHat.svelte';
 	import CategoryFilter from './(components)/CategoryFilter.svelte';
 	import { OCCASIONS, matchesPlaceFilter, occasionFromSearch, placeOccasions } from '$lib/utils/portal/occasions';
 	import PlacePanel, { type PlacePanelState } from './(components)/PlacePanel.svelte';
@@ -27,6 +28,7 @@
 	// Clima do filtro marcado (date, noite, crianças, categoria): cor e emojis da caixa do topo.
 	// Posições dos emojis: na borda direita e embaixo, longe do nome do bairro.
 	const mood = $derived(moodFor(filter));
+	const christmas = isChristmasSeason(new Date());
 	const EMOJI_SPOTS = [
 		'top: 34%; right: 3%; rotate: 12deg',
 		'top: 58%; right: 9%; rotate: -10deg',
@@ -205,10 +207,12 @@
 	/>
 
 	<header class="pointer-events-none absolute inset-x-0 top-0 z-[1000] p-3">
+		<div class="relative mx-auto max-w-3xl">
+		{#if christmas}<SantaHat />{/if}
 		<div
 			bind:clientHeight={headerHeight}
 			style:background={mood?.card}
-			class="pointer-events-auto relative isolate mx-auto max-w-3xl overflow-hidden rounded-2xl bg-white/95 p-4 shadow-xl ring-1 shadow-gray-900/10 ring-gray-900/5 backdrop-blur"
+			class="pointer-events-auto relative isolate overflow-hidden rounded-2xl bg-white/95 p-4 shadow-xl ring-1 shadow-gray-900/10 ring-gray-900/5 backdrop-blur"
 		>
 			{#if mood}
 				<!-- Enfeite do filtro: atrás do conteúdo (isolate + -z-10), sem receber cliques nem ser lido. -->
@@ -306,6 +310,7 @@
 			{#if visiblePlaces.length === 0 && !suggestedOccasion}
 				<p class="mt-2 text-sm text-gray-500">{emptyMessage}</p>
 			{/if}
+		</div>
 		</div>
 	</header>
 

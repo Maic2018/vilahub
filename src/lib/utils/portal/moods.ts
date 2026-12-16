@@ -81,3 +81,9 @@ export function moodFor(filter: PlaceFilter): Mood | null {
 	const mood = isOccasion(filter) ? OCCASION_MOODS[filter] : categoryMood(filter);
 	return { ...mood, onAccent: textOn(mood.accent) };
 }
+
+/** Época de Natal (1º de dezembro a 6 de janeiro, Dia de Reis): a caixa do topo "veste" uma touca. */
+export function isChristmasSeason(date: Date): boolean {
+	const month = date.getMonth();
+	return month === 11 || (month === 0 && date.getDate() <= 6);
+}
