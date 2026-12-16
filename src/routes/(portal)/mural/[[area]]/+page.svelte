@@ -6,6 +6,7 @@
 	import { PERIODS, eventDateParts, hasHappened, isInPeriod, matchesEventSearch } from '$lib/utils/portal/events';
 	import { page } from '$app/state';
 	import { eventJsonLd, jsonLdScript, muralPath } from '$lib/utils/portal/seo';
+	import { googleCalendarUrl } from '$lib/utils/portal/calendar';
 	import type { PageProps } from './$types';
 	import AreaPicker from '../../(components)/AreaPicker.svelte';
 	import BrandMark from '../../(components)/BrandMark.svelte';
@@ -121,6 +122,25 @@
 					{/if}
 					{#if event.description}
 						<p class="mt-2 max-w-prose text-sm whitespace-pre-line text-gray-700">{event.description}</p>
+					{/if}
+					{#if !past}
+						<!-- Salvar na agenda: o .ics abre o app de agenda do celular (iPhone e Android); o Google Agenda abre já preenchido. -->
+						<div class="mt-3 flex flex-wrap items-center gap-2">
+							<a
+								href="/api/portal/events/{event.id}/agenda.ics"
+								class="rounded-full bg-indigo-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-indigo-700"
+							>
+								📅 Salvar na agenda
+							</a>
+							<a
+								href={googleCalendarUrl(event, new URL(muralPath(event.area?.slug ?? WHOLE_CITY_SLUG), page.url.origin).href)}
+								target="_blank"
+								rel="noopener"
+								class="rounded-full px-3 py-1.5 text-xs font-semibold text-indigo-700 ring-1 ring-indigo-200 hover:bg-indigo-50"
+							>
+								Google Agenda
+							</a>
+						</div>
 					{/if}
 					{#if event.sourceUrl}
 						<a href={event.sourceUrl} target="_blank" rel="noopener" class="mt-2 inline-block text-xs font-medium text-indigo-600 hover:underline">

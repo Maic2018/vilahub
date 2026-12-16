@@ -18,7 +18,7 @@ const DATE_KEY_FORMAT = new Intl.DateTimeFormat('en-CA', {
 });
 
 // "AAAA-MM-DD" no fuso de BH: comparar prefixos resolve dia, mês e ano sem depender do fuso do servidor.
-const dateKey = (date: Date) => DATE_KEY_FORMAT.format(date);
+export const dateKey = (date: Date) => DATE_KEY_FORMAT.format(date);
 
 const PERIOD_KEY_LENGTH = { month: 7, year: 4 };
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
@@ -66,6 +66,8 @@ const TIME_FORMAT = new Intl.DateTimeFormat('pt-BR', { timeZone: TIME_ZONE, hour
 
 // shortcut: evento à meia-noite é tratado como "horário não informado"; criar campo próprio se virar problema.
 const UNKNOWN_TIME = '00:00';
+
+export const hasKnownTime = (startsAt: string) => TIME_FORMAT.format(new Date(startsAt)) !== UNKNOWN_TIME;
 
 export function formatEventDate(startsAt: string) {
 	const date = new Date(startsAt);
