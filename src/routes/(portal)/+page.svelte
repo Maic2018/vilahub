@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { fade } from 'svelte/transition';
 	import { goto } from '$app/navigation';
 	import type { Place, PlaceDot, PlaceFilter } from '$lib/types/portal/places';
 	import type { Street } from '$lib/types/portal/streets';
@@ -23,8 +24,17 @@
 	let filter = $state<PlaceFilter>('none');
 	let search = $state('');
 	let placePanel = $state<PlacePanelState | null>(null);
-	// Clima do filtro marcado (date, noite, crianças, categoria): cores do topo e do mapa.
+	// Clima do filtro marcado (date, noite, crianças, categoria): cor e emojis da caixa do topo.
+	// Posições dos emojis: na borda direita e embaixo, longe do nome do bairro.
 	const mood = $derived(moodFor(filter));
+	const EMOJI_SPOTS = [
+		'top: 34%; right: 3%; rotate: 12deg',
+		'top: 58%; right: 9%; rotate: -10deg',
+		'bottom: 5%; right: 3%; rotate: 8deg',
+		'bottom: 4%; right: 24%; rotate: -14deg',
+		'top: 4%; right: 46%; rotate: 10deg',
+		'bottom: 6%; left: 42%; rotate: 16deg'
+	];
 	let headerHeight = $state(0);
 
 	// Cidade toda: milhares de pontos. Só carrega os da região visível (perto o bastante) ou os da busca.
@@ -179,7 +189,7 @@
 
 <svelte:window onkeydown={(event) => event.key === 'Escape' && (placePanel = null)} />
 
-<div class="relative h-dvh w-full" style:--tiles-filter={mood?.tiles}>
+<div class="relative h-dvh w-full">
 	<PlacesMap
 		areas={isWholeCity ? data.outlines : area ? [area] : []}
 		onareaclick={isWholeCity ? chooseArea : undefined}
@@ -198,8 +208,18 @@
 		<div
 			bind:clientHeight={headerHeight}
 			style:background={mood?.card}
-			class="pointer-events-auto mx-auto max-w-3xl rounded-2xl bg-white/95 p-4 shadow-xl ring-1 shadow-gray-900/10 ring-gray-900/5 backdrop-blur"
+			class="pointer-events-auto relative isolate mx-auto max-w-3xl overflow-hidden rounded-2xl bg-white/95 p-4 shadow-xl ring-1 shadow-gray-900/10 ring-gray-900/5 backdrop-blur"
 		>
+			{#if mood}
+				<!-- Enfeite do filtro: atrás do conteúdo (isolate + -z-10), sem receber cliques nem ser lido. -->
+				{#key filter}
+					<div aria-hidden="true" class="pointer-events-none absolute inset-0 -z-10" in:fade={{ duration: 300 }}>
+						{#each mood.emojis as emoji, index (index)}
+							<span class="absolute text-2xl opacity-40 select-none sm:text-3xl" style={EMOJI_SPOTS[index % EMOJI_SPOTS.length]}>{emoji}</span>
+						{/each}
+					</div>
+				{/key}
+			{/if}
 			<div class="flex items-start justify-between gap-3">
 				<div class="min-w-0 flex-1">
 					<BrandMark />
