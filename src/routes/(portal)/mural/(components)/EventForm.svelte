@@ -1,7 +1,7 @@
 <script lang="ts">
+	import type { AreaSummary } from '$lib/types/portal/areas';
 	import type { Place } from '$lib/types/portal/places';
 	import type { Street } from '$lib/types/portal/streets';
-	import { NEIGHBORHOODS } from '$lib/utils/portal/address';
 	import { EVENT_LIMITS } from '$lib/utils/portal/events';
 	import { FIELD_CLASS, REVIEW_NOTICE, postSuggestion, type Feedback } from '$lib/utils/portal/suggestions';
 	import AddressFields from '../../(components)/AddressFields.svelte';
@@ -9,15 +9,22 @@
 	interface Props {
 		places: Place[];
 		streets: Street[];
+		areas: AreaSummary[];
+		/** Bairro aberto no mural; '' na cidade toda. */
+		defaultArea?: string;
 	}
 
-	let { places, streets }: Props = $props();
+	let { places, streets, areas, defaultArea = '' }: Props = $props();
 
 	let title = $state('');
 	let date = $state('');
 	let time = $state('');
 	let placeId = $state('');
-	let neighborhood = $state<string>(NEIGHBORHOODS[0]);
+	let neighborhood = $state('');
+	// Trocou de bairro no mural: o formulário acompanha.
+	$effect.pre(() => {
+		neighborhood = defaultArea;
+	});
 	let street = $state('');
 	let location = $state('');
 	let description = $state('');
@@ -68,7 +75,7 @@
 			</label>
 		</div>
 
-		<AddressFields {streets} bind:neighborhood bind:street />
+		<AddressFields {streets} {areas} bind:neighborhood bind:street />
 
 		<label class="block space-y-1 text-sm text-gray-700">
 			<span>Número ou detalhe do local</span>

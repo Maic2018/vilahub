@@ -4,6 +4,7 @@
 	import { CATEGORIES, directionsLink, whatsappLink } from '$lib/utils/portal/places';
 	import { areaPath, categoryAnchor, jsonLdScript, placeDescription, placeJsonLd, placePath } from '$lib/utils/portal/seo';
 	import type { PageProps } from './$types';
+	import BrandMark from '../../(components)/BrandMark.svelte';
 	import PageMeta from '../../(components)/PageMeta.svelte';
 	import PlaceLinks from '../../(components)/PlaceLinks.svelte';
 
@@ -27,6 +28,7 @@
 />
 
 <main class="mx-auto min-h-dvh max-w-2xl space-y-6 bg-gray-50 p-4">
+	<BrandMark />
 	<nav class="flex items-center justify-between text-sm font-medium">
 		<a href={backLink} class="text-indigo-600 hover:underline">← {category.label}{areaName ? ` ${inArea(areaName)}` : ''}</a>
 		<a href={place.areaSlug ? `/?area=${place.areaSlug}` : '/?area=bh'} class="text-indigo-600 hover:underline">Mapa</a>

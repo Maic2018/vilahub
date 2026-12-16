@@ -1,5 +1,5 @@
 import type { CommunityEvent, EventPeriod, NewEvent } from '$lib/types/portal/events';
-import { addressNeighborhood, optionalText, STREET_MAX_LENGTH, validateAddress } from './address.ts';
+import { optionalText, STREET_MAX_LENGTH, validateAddress } from './address.ts';
 import { normalizeText } from './places.ts';
 
 const TIME_ZONE = 'America/Sao_Paulo';
@@ -111,7 +111,7 @@ const singleLine = (text: string) => text.replace(/\s+/g, ' ').trim();
 
 export function formatSuggestionEmail(event: NewEvent, placeName: string | null) {
 	const startsAt = event.startsAt.toISOString();
-	const fullLocation = [event.street, event.location, addressNeighborhood(event.neighborhood)].filter(Boolean).join(' - ');
+	const fullLocation = [event.street, event.location, event.neighborhood].filter(Boolean).join(' - ');
 	const lines = [
 		'Nova sugestão de evento enviada pelo mural da Mundarela.',
 		'',

@@ -4,6 +4,7 @@
 	import { CATEGORIES } from '$lib/utils/portal/places';
 	import { categoryAnchor } from '$lib/utils/portal/seo';
 	import type { PageProps } from './$types';
+	import BrandMark from '../../(components)/BrandMark.svelte';
 	import PageMeta from '../../(components)/PageMeta.svelte';
 	import PlaceLinks from '../../(components)/PlaceLinks.svelte';
 
@@ -23,6 +24,7 @@
 />
 
 <main class="mx-auto min-h-dvh max-w-2xl space-y-6 bg-gray-50 p-4">
+	<BrandMark />
 	<nav class="flex items-center justify-between text-sm font-medium">
 		<a href="/lugares" class="text-indigo-600 hover:underline">← Todos os bairros</a>
 		<a href={`/?area=${area.slug}`} class="text-indigo-600 hover:underline">Ver no mapa</a>

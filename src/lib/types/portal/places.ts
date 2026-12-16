@@ -46,7 +46,8 @@ export interface PlaceSuggestion {
 	name: string;
 	category: Category;
 	neighborhood: string;
-	street: string;
+	/** null = sem endereço (ex.: negócio em casa); fica só o bairro. */
+	street: string | null;
 	detail: string | null;
 	phone: string | null;
 	description: string | null;

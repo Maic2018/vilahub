@@ -8,6 +8,7 @@
 	import { areaPath } from '$lib/utils/portal/seo';
 	import type { PageProps } from './$types';
 	import AreaPicker from './(components)/AreaPicker.svelte';
+	import BrandMark from './(components)/BrandMark.svelte';
 	import CategoryFilter from './(components)/CategoryFilter.svelte';
 	import { OCCASIONS, matchesPlaceFilter, occasionFromSearch, placeOccasions } from '$lib/utils/portal/occasions';
 	import PlacePanel, { type PlacePanelState } from './(components)/PlacePanel.svelte';
@@ -198,10 +199,13 @@
 		>
 			<div class="flex items-start justify-between gap-3">
 				<div class="min-w-0 flex-1">
-					<p class="text-xs font-medium tracking-wide text-indigo-600 uppercase">
-						{area ? AREA_KINDS[area.kind].label : 'Cidade'}
-						<span class="font-normal tracking-normal text-gray-400 normal-case">· Mundarela</span>
-					</p>
+					<div class="flex flex-wrap items-center gap-x-2">
+						<BrandMark />
+						<span aria-hidden="true" class="text-gray-300">·</span>
+						<p class="text-xs font-medium tracking-wide text-indigo-600 uppercase">
+							{area ? AREA_KINDS[area.kind].label : 'Cidade'}
+						</p>
+					</div>
 					<AreaPicker areas={data.areas} value={data.slug} onchoose={chooseArea} />
 					<p class="text-sm text-gray-500">
 						{[area?.regional, CITY].filter(Boolean).join(' · ')}
@@ -282,7 +286,7 @@
 	</header>
 
 	<nav aria-label="Mais" class="absolute bottom-6 left-3 z-[1000] flex gap-2">
-		{#each [{ href: area ? areaPath(area.slug) : '/lugares', label: '📋 Lista' }, { href: '/sobre', label: 'ℹ️ Sobre' }, { href: '/contato', label: '💬 Fale conosco' }] as link (link.label)}
+		{#each [{ href: area ? areaPath(area.slug) : '/lugares', label: '📋 Lugares' }, { href: '/sobre', label: 'ℹ️ Sobre' }, { href: '/contato', label: '💬 Fale conosco' }] as link (link.label)}
 			<a
 				href={link.href}
 				class="rounded-full bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-lg ring-1 ring-black/5 hover:bg-gray-50"
@@ -297,7 +301,7 @@
 			aria-label="Sugerir ponto"
 			class="absolute inset-x-0 bottom-0 z-[1100] max-h-[85dvh] overflow-y-auto rounded-t-2xl bg-white p-4 shadow-2xl sm:inset-x-auto sm:top-3 sm:right-3 sm:bottom-3 sm:max-h-none sm:w-96 sm:rounded-2xl"
 		>
-			<PlacePanel {places} streets={data.streets} bind:panel={placePanel} onclose={() => (placePanel = null)} />
+			<PlacePanel {places} streets={data.streets} areas={data.areas} defaultArea={area?.name ?? ''} bind:panel={placePanel} onclose={() => (placePanel = null)} />
 		</aside>
 	{/if}
 </div>

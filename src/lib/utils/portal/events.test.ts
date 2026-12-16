@@ -39,7 +39,7 @@ test('valida o que qualquer pessoa envia pelo site', () => {
 
 	const inBetania = { title: 'Feira', startsAt: '2026-12-20T10:00', neighborhood: 'Betânia' };
 	assert.ok('error' in validateEventInput({ ...inBetania, neighborhood: undefined }, NOW));
-	assert.ok('error' in validateEventInput({ ...inBetania, neighborhood: 'Savassi' }, NOW));
+	assert.ok('data' in validateEventInput({ ...inBetania, neighborhood: 'Savassi' }, NOW), 'qualquer bairro da cidade');
 	assert.ok('data' in validateEventInput({ ...inBetania, neighborhood: 'Betânia'.normalize('NFD') }, NOW));
 	assert.ok('error' in validateEventInput({ ...inBetania, street: 'R'.repeat(121) }, NOW));
 

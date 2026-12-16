@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { AreaSummary } from '$lib/types/portal/areas';
 	import type { MapPoint, Place } from '$lib/types/portal/places';
 	import type { Street } from '$lib/types/portal/streets';
 	import { REVIEW_NOTICE, FIELD_CLASS } from '$lib/utils/portal/suggestions';
@@ -9,11 +10,14 @@
 	interface Props {
 		places: Place[];
 		streets: Street[];
+		areas: AreaSummary[];
+		/** Nome do bairro aberto no mapa; '' na cidade toda. */
+		defaultArea: string;
 		panel: PlacePanelState;
 		onclose: () => void;
 	}
 
-	let { places, streets, panel = $bindable(), onclose }: Props = $props();
+	let { places, streets, areas, defaultArea, panel = $bindable(), onclose }: Props = $props();
 
 	const MODES = [
 		{ key: 'new', label: '➕ Adicionar novo' },
@@ -128,7 +132,7 @@
 	{#if panel.mode === 'new' || panel.place}
 		<!-- Recria o formulário ao trocar de ponto ou de modo, para recarregar os valores iniciais. -->
 		{#key `${panel.mode}:${panel.place?.id}`}
-			<PlaceForm {streets} place={panel.place} location={panel.location ?? null} />
+			<PlaceForm {streets} {areas} {defaultArea} place={panel.place} location={panel.location ?? null} />
 		{/key}
 	{:else}
 		<p class="text-sm text-gray-500">Escolha o ponto para ver os dados atuais e sugerir a correção.</p>

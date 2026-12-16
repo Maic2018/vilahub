@@ -1,28 +1,31 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
+	import type { AreaSummary } from '$lib/types/portal/areas';
 	import type { Category, MapPoint, Place } from '$lib/types/portal/places';
 	import type { Street } from '$lib/types/portal/streets';
-	import { NEIGHBORHOODS, OTHER_NEIGHBORHOOD } from '$lib/utils/portal/address';
 	import { CATEGORIES, PLACE_LIMITS, placeFormValues, streetAt } from '$lib/utils/portal/places';
 	import { FIELD_CLASS, postSuggestion, type Feedback } from '$lib/utils/portal/suggestions';
 	import AddressFields from './AddressFields.svelte';
 
 	interface Props {
 		streets: Street[];
+		areas: AreaSummary[];
+		/** Bairro já escolhido no mapa ('' na cidade toda: a pessoa escolhe). */
+		defaultArea?: string;
 		/** Ponto existente: o formulário vira "sugerir alteração", já preenchido. */
 		place?: Place | null;
 		/** Local marcado no mapa (só para ponto novo). */
 		location?: MapPoint | null;
 	}
 
-	let { streets, place = null, location = null }: Props = $props();
+	let { streets, areas, defaultArea = '', place = null, location = null }: Props = $props();
 
 	// O formulário é recriado (com {#key}) ao trocar de ponto, então basta ler o valor inicial.
 	const initial = untrack(() => (place ? placeFormValues(place) : null));
 
 	let name = $state(initial?.name ?? '');
 	let category = $state<Category | ''>(initial?.category ?? '');
-	let neighborhood = $state<string>(NEIGHBORHOODS[0]);
+	let neighborhood = $state(untrack(() => (place ? (place.community ?? place.neighborhood ?? defaultArea) : defaultArea)));
 	let street = $state(initial?.street ?? '');
 	let detail = $state(initial?.detail ?? '');
 	let phone = $state(initial?.phone ?? '');
@@ -36,7 +39,7 @@
 		const found = location && streetAt(streets, location);
 		if (!found) return;
 		street = found.name;
-		neighborhood = found.neighborhood ?? OTHER_NEIGHBORHOOD;
+		if (found.neighborhood && areas.some((area) => area.name === found.neighborhood)) neighborhood = found.neighborhood;
 	});
 
 	async function submit(submitEvent: SubmitEvent) {
@@ -83,7 +86,10 @@
 		</select>
 	</label>
 
-	<AddressFields {streets} bind:neighborhood bind:street streetRequired />
+	<AddressFields {streets} {areas} bind:neighborhood bind:street />
+	<p class="-mt-1 text-xs text-gray-500">
+		Trabalha em casa e não quer mostrar o endereço? Deixe a rua em branco: fica só o bairro e o contato.
+	</p>
 
 	<div class="grid grid-cols-2 gap-3">
 		<label class="block space-y-1 text-sm text-gray-700">

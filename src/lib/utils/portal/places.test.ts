@@ -51,8 +51,8 @@ test('valida a sugestão de ponto e monta o email', () => {
 	assert.equal(valid.data.name, 'Padaria Pão Bom');
 
 	assert.ok('error' in validatePlaceSuggestion({ ...suggestion, category: 'toString' }), 'só categorias do mapa');
-	assert.ok('error' in validatePlaceSuggestion({ ...suggestion, street: ' ' }), 'rua é obrigatória');
-	assert.ok('error' in validatePlaceSuggestion({ ...suggestion, neighborhood: 'Savassi' }));
+	assert.ok('error' in validatePlaceSuggestion({ ...suggestion, neighborhood: ' ' }), 'bairro é obrigatório');
+	assert.ok('data' in validatePlaceSuggestion({ ...suggestion, neighborhood: 'Savassi' }), 'qualquer bairro da cidade');
 	assert.ok('error' in validatePlaceSuggestion(null));
 
 	const email = formatPlaceSuggestionEmail(valid.data);
@@ -61,12 +61,14 @@ test('valida a sugestão de ponto e monta o email', () => {
 	assert.match(email.text, /google\.com\/maps\/search\/\?api=1&query=Rua%20%C3%9Arsula%20Paulino%2C%2045%2C%20Bet%C3%A2nia%2C%20Belo%20Horizonte%20-%20MG/);
 });
 
-test('aceita ponto em outro bairro sem pôr "Outro bairro" no endereço de busca', () => {
-	const valid = validatePlaceSuggestion({ name: 'Bazar', category: 'store', neighborhood: 'Outro bairro', street: 'Avenida Amazonas' });
+test('aceita ponto sem rua: fica só o bairro, para não expor endereço residencial', () => {
+	const valid = validatePlaceSuggestion({ name: 'Bolos da Ana', category: 'food', neighborhood: 'Betânia', street: ' ', phone: '31999990000' });
 	assert.ok('data' in valid);
+	assert.equal(valid.data.street, null);
 	const { text } = formatPlaceSuggestionEmail(valid.data);
-	assert.match(text, /Bairro: Outro bairro/);
-	assert.match(text, /query=Avenida%20Amazonas%2C%20Belo%20Horizonte%20-%20MG$/);
+	assert.match(text, /Endereço: - \(sem endereço/);
+	assert.match(text, /address = \(deixe vazio\)/);
+	assert.match(text, /query=Bet%C3%A2nia%2C%20Belo%20Horizonte%20-%20MG$/);
 });
 
 test('local marcado no mapa vai com as coordenadas no email', () => {

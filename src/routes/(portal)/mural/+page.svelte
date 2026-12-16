@@ -8,6 +8,7 @@
 	import { eventJsonLd, jsonLdScript } from '$lib/utils/portal/seo';
 	import type { PageProps } from './$types';
 	import AreaPicker from '../(components)/AreaPicker.svelte';
+	import BrandMark from '../(components)/BrandMark.svelte';
 	import PageMeta from '../(components)/PageMeta.svelte';
 	import EventForm from './(components)/EventForm.svelte';
 
@@ -41,7 +42,11 @@
 <main class="mx-auto min-h-dvh max-w-3xl space-y-6 bg-gray-50 p-4">
 	<header class="flex items-start justify-between gap-3">
 		<div class="min-w-0 flex-1">
-			<p class="text-xs font-medium tracking-wide text-indigo-600 uppercase">Mural da comunidade</p>
+			<div class="flex flex-wrap items-center gap-x-2">
+				<BrandMark />
+				<span aria-hidden="true" class="text-gray-300">·</span>
+				<p class="text-xs font-medium tracking-wide text-indigo-600 uppercase">Mural da comunidade</p>
+			</div>
 			<h1 class="sr-only">Eventos {where}</h1>
 			<AreaPicker areas={data.areas} value={data.slug} onchoose={(slug) => goto(`/mural?area=${slug}`)} />
 			<p class="text-sm text-gray-500">
@@ -110,7 +115,7 @@
 		{/each}
 	</section>
 
-	<EventForm places={data.places} streets={data.streets} />
+	<EventForm places={data.places} streets={data.streets} areas={data.areas} defaultArea={isWholeCity ? '' : areaName} />
 
 	<p class="text-center text-sm text-gray-500">
 		Tem uma ideia, elogio ou reclamação? <a href="/contato" class="font-medium text-indigo-600 hover:underline">Fale conosco</a>

@@ -1,6 +1,6 @@
 import type { Category, MapPoint, Place, PlaceSuggestion } from '$lib/types/portal/places';
 import type { Street } from '$lib/types/portal/streets';
-import { addressNeighborhood, CITY, optionalText, streetOf, validateAddress } from './address.ts';
+import { CITY, optionalText, streetOf, validateAddress } from './address.ts';
 
 export const CATEGORIES: Record<Category, { label: string; emoji: string; color: string }> = {
 	tourism: { label: 'Turismo', emoji: '⭐', color: '#d97706' },
@@ -56,8 +56,8 @@ export function validatePlaceSuggestion(input: unknown): { data: PlaceSuggestion
 
 	const address = validateAddress(fields);
 	if ('error' in address) return { error: address.error };
+	// Sem rua vale: quem trabalha em casa pode não querer expor o endereço e marcar só o bairro.
 	const { neighborhood, street } = address;
-	if (!street) return { error: 'Informe a rua.' };
 
 	const detail = optionalText(fields.detail);
 	const phone = optionalText(fields.phone);
@@ -111,20 +111,20 @@ export function streetAt(streets: Street[], { latitude, longitude }: MapPoint) {
 
 export function formatPlaceSuggestionEmail(place: PlaceSuggestion) {
 	const address = [place.street, place.detail].filter(Boolean).join(', ');
-	const mapsSearch = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([address, addressNeighborhood(place.neighborhood), CITY.replace(' · ', ' - ')].filter(Boolean).join(', '))}`;
+	const mapsSearch = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([address, place.neighborhood, CITY.replace(' · ', ' - ')].filter(Boolean).join(', '))}`;
 	const lines = [
 		'Nova sugestão de ponto enviada pelo mapa da Mundarela.',
 		'',
 		`Nome: ${place.name}`,
 		`Categoria: ${CATEGORIES[place.category].label}`,
 		`Bairro: ${place.neighborhood}`,
-		`Endereço: ${address}`,
+		`Endereço: ${address || '- (sem endereço: só o bairro, para não expor o local)'}`,
 		`Telefone/WhatsApp: ${place.phone ?? '-'}`,
 		`Descrição: ${place.description ?? '-'}`,
 		'',
 		'Para publicar, cadastre em Place pelo Prisma Studio (npm run studio):',
 		`category = ${place.category}`,
-		`address = ${address}`,
+		`address = ${address || '(deixe vazio)'}`,
 		...(place.location
 			? [
 					`latitude = ${place.location.latitude}`,
@@ -165,7 +165,7 @@ const CHANGE_LABELS = {
 /** Email com só o que mudou; null quando nada mudou e o ponto não foi marcado como fechado. */
 export function formatPlaceChangeEmail(current: PlaceRecord, suggestion: PlaceSuggestion, closed: boolean) {
 	const before = placeFormValues(current);
-	const after = { ...suggestion, detail: suggestion.detail ?? '', phone: suggestion.phone ?? '', description: suggestion.description ?? '' };
+	const after = { ...suggestion, street: suggestion.street ?? '', detail: suggestion.detail ?? '', phone: suggestion.phone ?? '', description: suggestion.description ?? '' };
 	const show = (key: keyof typeof CHANGE_LABELS, value: string) =>
 		key === 'category' && isKnownCategory(value) ? CATEGORIES[value].label : value || '-';
 

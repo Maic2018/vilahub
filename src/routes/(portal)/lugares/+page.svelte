@@ -4,6 +4,7 @@
 	import { areaPath } from '$lib/utils/portal/seo';
 	import type { PageProps } from './$types';
 	import PageMeta from '../(components)/PageMeta.svelte';
+	import BrandMark from '../(components)/BrandMark.svelte';
 
 	let { data }: PageProps = $props();
 
@@ -42,7 +43,11 @@
 <main class="mx-auto min-h-dvh max-w-2xl space-y-6 bg-gray-50 p-4">
 	<header class="flex items-center justify-between">
 		<div>
-			<p class="text-xs font-medium tracking-wide text-indigo-600 uppercase">Lugares</p>
+			<div class="flex flex-wrap items-center gap-x-2">
+				<BrandMark />
+				<span aria-hidden="true" class="text-gray-300">·</span>
+				<p class="text-xs font-medium tracking-wide text-indigo-600 uppercase">Lugares</p>
+			</div>
 			<h1 class="text-3xl font-extrabold text-gray-900">Belo Horizonte</h1>
 			<p class="text-sm text-gray-500">{total} lugares em {data.areas.length} bairros e comunidades</p>
 		</div>

@@ -1,6 +1,6 @@
 export interface Street {
 	name: string;
-	/** Preenchido só para ruas dos bairros atendidos; null = rua de outro bairro da cidade. */
+	/** Bairro onde fica a maior parte da rua; null = não caiu em nenhum. */
 	neighborhood: string | null;
 	south: number;
 	west: number;
