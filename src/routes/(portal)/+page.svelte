@@ -11,6 +11,7 @@
 	import AreaPicker from './(components)/AreaPicker.svelte';
 	import BrandMark from './(components)/BrandMark.svelte';
 	import SantaHat from './(components)/SantaHat.svelte';
+	import ChristmasTree from './(components)/ChristmasTree.svelte';
 	import CategoryFilter from './(components)/CategoryFilter.svelte';
 	import { OCCASIONS, matchesPlaceFilter, occasionFromSearch, placeOccasions } from '$lib/utils/portal/occasions';
 	import PlacePanel, { type PlacePanelState } from './(components)/PlacePanel.svelte';
@@ -208,7 +209,7 @@
 
 	<header class="pointer-events-none absolute inset-x-0 top-0 z-[1000] p-3">
 		<div class="relative mx-auto max-w-3xl">
-		{#if christmas}<SantaHat />{/if}
+		{#if christmas}<SantaHat /><ChristmasTree />{/if}
 		<div
 			bind:clientHeight={headerHeight}
 			style:background={mood?.card}
