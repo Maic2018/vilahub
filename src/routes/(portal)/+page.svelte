@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { fade } from 'svelte/transition';
-	import { goto } from '$app/navigation';
+	import { afterNavigate, goto, replaceState } from '$app/navigation';
+	import { page } from '$app/state';
 	import type { Place, PlaceDot, PlaceFilter } from '$lib/types/portal/places';
 	import type { Street } from '$lib/types/portal/streets';
 	import { AREA_KINDS, DEFAULT_AREA, WHOLE_CITY_NAME, WHOLE_CITY_SLUG, inArea } from '$lib/utils/portal/areas';
@@ -17,7 +18,9 @@
 	import PlacePanel, { type PlacePanelState } from './(components)/PlacePanel.svelte';
 	import PageMeta from './(components)/PageMeta.svelte';
 	import PlacesMap, { type MapView } from './(components)/PlacesMap.svelte';
+	import PlaceSheet from './(components)/PlaceSheet.svelte';
 	import StreetCombobox from './(components)/StreetCombobox.svelte';
+	import MobileTabBar from '$lib/components/MobileTabBar.svelte';
 
 	let { data }: PageProps = $props();
 	let street = $state('');
@@ -26,6 +29,20 @@
 	let filter = $state<PlaceFilter>('none');
 	let search = $state('');
 	let placePanel = $state<PlacePanelState | null>(null);
+	// Celular: ponto tocado (painel de baixo) e caixa do topo encolhida ao arrastar o mapa.
+	let selectedPlace = $state<Place | null>(null);
+	let compact = $state(false);
+	// Dica a cada carga do mapa (celular): o dedo mostra que os filtros rolam para o lado e some em 3 s; o texto, em 10 s.
+	let fingerHint = $state(true);
+	let swipeHint = $state(true);
+	$effect(() => {
+		const finger = setTimeout(() => (fingerHint = false), 3_000);
+		const text = setTimeout(() => (swipeHint = false), 10_000);
+		return () => {
+			clearTimeout(finger);
+			clearTimeout(text);
+		};
+	});
 	// Clima do filtro marcado (date, noite, crianças, categoria): cor e emojis da caixa do topo.
 	// Posições dos emojis: na borda direita e embaixo, longe do nome do bairro.
 	const mood = $derived(moodFor(filter));
@@ -64,6 +81,16 @@
 		} catch {
 			// Sem armazenamento: segue sem a última área.
 		}
+	});
+
+	// O + da barra de baixo nas outras páginas chega aqui com ?sugerir=1: abre o formulário e limpa o endereço.
+	// Na primeira carga o roteador só fica pronto depois do afterNavigate: a limpeza do endereço espera um instante.
+	afterNavigate(() => {
+		if (!page.url.searchParams.has('sugerir')) return;
+		placePanel = { mode: 'new', place: null };
+		const url = new URL(page.url);
+		url.searchParams.delete('sugerir');
+		setTimeout(() => replaceState(url, {}));
 	});
 
 	let mapView = $state<MapView | null>(null);
@@ -190,9 +217,17 @@
 		: `Mapa ${inArea(areaName)}, em Belo Horizonte: comércios, serviços, restaurantes, igrejas, praças e eventos. Feito pela comunidade.`}
 />
 
-<svelte:window onkeydown={(event) => event.key === 'Escape' && (placePanel = null)} />
+<svelte:window
+	onkeydown={(event) => {
+		if (event.key !== 'Escape') return;
+		placePanel = null;
+		selectedPlace = null;
+	}}
+/>
 
-<div class="relative h-dvh w-full">
+<!-- Celular: mapa em cima e a barra de navegação embaixo (fora do mapa, para não cobrir o + e − do zoom). -->
+<div class="flex h-dvh w-full flex-col">
+<div class="relative min-h-0 w-full flex-1">
 	<PlacesMap
 		areas={isWholeCity ? data.outlines : area ? [area] : []}
 		onareaclick={isWholeCity ? chooseArea : undefined}
@@ -202,6 +237,11 @@
 		{home}
 		topPadding={headerHeight}
 		onsuggestedit={(place) => (placePanel = { mode: 'edit', place })}
+		onplaceselect={(place) => {
+			selectedPlace = place;
+			if (place) compact = true;
+		}}
+		ondragstart={() => (compact = true)}
 		pickedPoint={placePanel?.mode === 'new' ? (placePanel.location ?? null) : null}
 		onpickpoint={(location) => (placePanel = { mode: 'new', place: null, location })}
 		onviewchange={(view) => (mapView = view)}
@@ -209,17 +249,22 @@
 
 	<header class="pointer-events-none absolute inset-x-0 top-0 z-[1000] p-3">
 		<div class="relative mx-auto max-w-3xl">
-		{#if christmas}<SantaHat />{/if}
+		<!-- Encolhida no celular, a caixa só tem o nome e a busca: a touca cobriria o nome. -->
+		{#if christmas}<div class={[compact && 'max-sm:hidden']}><SantaHat /></div>{/if}
+		<!-- Tocar em qualquer parte da caixa encolhida abre ela de novo (os controles de dentro continuam funcionando). -->
+		<!-- svelte-ignore a11y_no_static_element_interactions -->
 		<div
 			bind:clientHeight={headerHeight}
 			style:background={mood?.card}
-			class="pointer-events-auto relative isolate overflow-hidden rounded-2xl bg-white/95 p-4 shadow-xl ring-1 shadow-gray-900/10 ring-gray-900/5 backdrop-blur"
+			onfocusin={() => (compact = false)}
+			onpointerdown={() => (compact = false)}
+			class="pointer-events-auto relative isolate rounded-2xl bg-white/95 p-3 shadow-xl ring-1 shadow-gray-900/10 ring-gray-900/5 backdrop-blur sm:p-4"
 		>
-			{#if christmas}<ChristmasTree />{/if}
+			{#if christmas}<div class={[compact && 'max-sm:hidden']}><ChristmasTree /></div>{/if}
 			{#if mood}
 				<!-- Enfeite do filtro: atrás do conteúdo (isolate + -z-10), sem receber cliques nem ser lido. -->
 				{#key filter}
-					<div aria-hidden="true" class="pointer-events-none absolute inset-0 -z-10" in:fade={{ duration: 300 }}>
+					<div aria-hidden="true" class="pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-2xl" in:fade={{ duration: 300 }}>
 						{#each mood.emojis as emoji, index (index)}
 							<span class="absolute text-2xl opacity-40 select-none sm:text-3xl" style={EMOJI_SPOTS[index % EMOJI_SPOTS.length]}>{emoji}</span>
 						{/each}
@@ -228,11 +273,11 @@
 			{/if}
 			<div class="flex items-start justify-between gap-3">
 				<div class="min-w-0 flex-1">
-					<BrandMark />
-					<div class="mt-2">
-						<AreaPicker areas={data.areas} value={data.slug} onchoose={chooseArea} />
+					<div class={[compact && 'max-sm:hidden']}><BrandMark /></div>
+					<div class={['sm:mt-2', !compact && 'mt-1']}>
+						<AreaPicker areas={data.areas} value={data.slug} onchoose={chooseArea} buttonClass="text-2xl sm:text-4xl" />
 					</div>
-					<p class="mt-1 text-sm text-gray-500">
+					<p class={['mt-1 text-sm text-gray-500', compact && 'max-sm:hidden']}>
 						{#if area}
 							<span class="font-semibold" style:color={AREA_KINDS[area.kind].color}>{AREA_KINDS[area.kind].label}</span>
 							{area.regional ? `na ${area.regional.startsWith('Regional') ? area.regional : `Regional ${area.regional}`}` : 'em Belo Horizonte'}
@@ -251,7 +296,8 @@
 					</p>
 				</div>
 
-				<div class="flex shrink-0 gap-2">
+				<!-- No celular, Mural e Sugerir ficam na barra de baixo. -->
+				<div class="hidden shrink-0 gap-2 sm:flex">
 					<a
 						href={muralPath(data.slug)}
 						aria-label="Mural de eventos"
@@ -270,7 +316,7 @@
 				</div>
 			</div>
 
-			<div class="mt-3 flex gap-2">
+			<div class="mt-2 flex gap-2 sm:mt-3">
 				<input
 					type="search"
 					bind:value={search}
@@ -307,16 +353,29 @@
 				</button>
 			{/if}
 
-			<CategoryFilter places={categoryCounts} bind:filter {mood} />
+			<div class={['relative', compact && 'max-sm:hidden']}>
+				<CategoryFilter places={categoryCounts} bind:filter {mood} />
+				{#if fingerHint && !compact}
+					<span aria-hidden="true" class="swipe-finger pointer-events-none absolute right-8 -bottom-5 text-3xl select-none sm:hidden" out:fade={{ duration: 400 }}
+						>👆</span
+					>
+				{/if}
+			</div>
 
 			{#if visiblePlaces.length === 0 && !suggestedOccasion}
-				<p class="mt-2 text-sm text-gray-500">{emptyMessage}</p>
+				{#if shownFilter === 'none' && swipeHint && !compact}
+					<p class="mt-2 text-sm text-gray-500 sm:hidden" out:fade={{ duration: 400 }}>
+						Arraste os filtros para o lado para ver mais categorias e toque em alguma para ver os pontos no mapa.
+					</p>
+				{/if}
+				<!-- No celular, a instrução inicial ocupa espaço demais; os outros avisos continuam. -->
+				<p class={['mt-2 text-sm text-gray-500', (compact || shownFilter === 'none') && 'max-sm:hidden']}>{emptyMessage}</p>
 			{/if}
 		</div>
 		</div>
 	</header>
 
-	<nav aria-label="Mais" class="absolute bottom-6 left-3 z-[1000] flex gap-2">
+	<nav aria-label="Mais" class="absolute bottom-6 left-3 z-[1000] hidden gap-2 sm:flex">
 		{#each [{ href: area ? areaPath(area.slug) : '/lugares', label: '📋 Lugares' }, { href: '/sobre', label: 'ℹ️ Sobre' }, { href: '/contato', label: '💬 Fale conosco' }] as link (link.label)}
 			<a
 				href={link.href}
@@ -327,6 +386,17 @@
 		{/each}
 	</nav>
 
+	{#if selectedPlace && !placePanel}
+		<PlaceSheet
+			place={selectedPlace}
+			onclose={() => (selectedPlace = null)}
+			onsuggestedit={(place) => {
+				selectedPlace = null;
+				placePanel = { mode: 'edit', place };
+			}}
+		/>
+	{/if}
+
 	{#if placePanel}
 		<aside
 			aria-label="Sugerir ponto"
@@ -335,4 +405,46 @@
 			<PlacePanel {places} streets={data.streets} areas={data.areas} defaultArea={area?.name ?? ''} bind:panel={placePanel} onclose={() => (placePanel = null)} />
 		</aside>
 	{/if}
+
 </div>
+
+<MobileTabBar
+	area={data.slug}
+	onsuggest={() => {
+		selectedPlace = null;
+		placePanel = { mode: 'new', place: null };
+	}}
+/>
+</div>
+
+<style>
+	/* O dedo arrasta da direita para a esquerda, como quem rola a fileira de filtros. */
+	.swipe-finger {
+		animation: swipe-finger 1.5s ease-in-out infinite;
+		filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.25));
+	}
+
+	@keyframes swipe-finger {
+		0% {
+			opacity: 0;
+			transform: translateX(0) rotate(-10deg);
+		}
+		15% {
+			opacity: 1;
+		}
+		75% {
+			opacity: 1;
+			transform: translateX(-9rem) rotate(-20deg);
+		}
+		100% {
+			opacity: 0;
+			transform: translateX(-9rem) rotate(-20deg);
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.swipe-finger {
+			animation: none;
+		}
+	}
+</style>

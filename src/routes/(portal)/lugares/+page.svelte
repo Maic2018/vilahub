@@ -84,7 +84,7 @@
 			<h1 class="font-poster mt-1 text-4xl text-gray-900 sm:text-5xl">Belo Horizonte</h1>
 			<p class="mt-2 text-sm text-gray-500">{total} lugares em {data.areas.length} bairros e comunidades</p>
 		</div>
-		<a href="/" class="shrink-0 text-sm font-medium whitespace-nowrap text-indigo-600 hover:underline">← Mapa</a>
+		<a href="/" class="shrink-0 max-sm:hidden text-sm font-medium whitespace-nowrap text-indigo-600 hover:underline">← Mapa</a>
 	</header>
 
 	<input type="search" bind:value={search} placeholder="Buscar lugar ou bairro: padaria, pizzaria, Savassi..." aria-label="Buscar lugar ou bairro" class="w-full rounded-full border border-gray-200 bg-white px-4 py-2.5 text-sm focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600 focus:outline-none" />

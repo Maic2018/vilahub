@@ -36,9 +36,13 @@
 		onpickpoint: (point: MapPoint) => void;
 		/** Mapa parou de mexer: a cidade toda carrega os pontos da região visível. */
 		onviewchange?: (view: MapView) => void;
+		/** Celular: tocar num ponto abre o painel de baixo (com isso, o balãozinho do mapa não aparece). */
+		onplaceselect?: (place: Place | null) => void;
+		/** A pessoa arrastou o mapa (o celular encolhe a caixa do topo). */
+		ondragstart?: () => void;
 	}
 
-	let { areas, onareaclick, visiblePlaces, dots = [], frame, home, topPadding, onsuggestedit, pickedPoint, onpickpoint, onviewchange }: Props = $props();
+	let { areas, onareaclick, visiblePlaces, dots = [], frame, home, topPadding, onsuggestedit, pickedPoint, onpickpoint, onviewchange, onplaceselect, ondragstart }: Props = $props();
 
 	const FALLBACK_ZOOM = 16;
 	const MAX_FIT_ZOOM = 17;
@@ -49,6 +53,9 @@
 	const USER_ZOOM_PHONE = 15;
 	const PHONE_MAX_WIDTH = 640;
 	const USER_DOT_FALLBACK_MS = 4000;
+	// Parte da altura do mapa coberta pelo painel de baixo do celular (para centralizar o ponto acima dele).
+	const SHEET_SHARE = 0.42;
+	const isPhone = () => window.matchMedia(`(max-width: ${PHONE_MAX_WIDTH - 1}px)`).matches;
 	const LOCATION_TIMEOUT_MS = 10_000;
 	const LOCATION_MAX_AGE_MS = 5 * 60 * 1000;
 	const USER_COLOR = '#2563eb';
@@ -76,14 +83,23 @@
 		placesById.set(place.id, place);
 		const existing = markersById.get(place.id);
 		if (existing) return existing;
-		const created = L.marker([place.latitude, place.longitude], { icon: pin(L, place.category), title: place.name })
+		const created = L.marker([place.latitude, place.longitude], { icon: pin(L, place.category), title: place.name });
+		const sheet = untrack(() => onplaceselect);
+		if (sheet && isPhone()) {
+			created.on('click', (event) => {
+				L.DomEvent.stopPropagation(event);
+				sheet(placesById.get(place.id) ?? place);
+				// Aberto do grupo: não mexe no mapa (fecharia o grupo aberto).
+				if (!spider?.members.includes(created)) focus(leafletMap, created.getLatLng(), Math.max(leafletMap.getZoom(), FOCUS_ZOOM), true);
+			});
+		} else {
 			// autoPan desligado: o flyTo já centraliza o ponto e os dois movimentos brigam.
-			.bindPopup(() => popup(placesById.get(place.id) ?? place), { autoPan: false })
-			.on('click', () => {
+			created.bindPopup(() => popup(placesById.get(place.id) ?? place), { autoPan: false }).on('click', () => {
 				// Aberto do grupo: só mostra o popup (mexer no mapa fecharia o grupo aberto).
 				if (spider?.members.includes(created)) return;
 				focus(leafletMap, created.getLatLng(), Math.max(leafletMap.getZoom(), FOCUS_ZOOM));
 			});
+		}
 		markersById.set(place.id, created);
 		return created;
 	}
@@ -293,6 +309,8 @@
 			const leafletMap = L.map(mapElement, { zoomControl: false, zoomSnap: 0.25 }).setView(home.center, FALLBACK_ZOOM);
 			instance = leafletMap;
 			L.control.zoom({ position: 'bottomright' }).addTo(leafletMap);
+			// Adicionado depois do zoom: no canto de baixo o Leaflet empilha o último por cima.
+			locateControl(L, leafletMap).addTo(leafletMap);
 			L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
 				maxZoom: 19,
 				attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
@@ -308,7 +326,11 @@
 			leafletMap.on('moveend', reportView);
 			// Grupo aberto é desenhado em pixels: mudar o zoom ou clicar fora fecha.
 			leafletMap.on('zoomstart', collapse);
-			leafletMap.on('click', collapse);
+			leafletMap.on('click', () => {
+				collapse();
+				onplaceselect?.(null);
+			});
+			leafletMap.on('dragstart', () => ondragstart?.());
 
 			canvas = L.canvas({ padding: 0.5 });
 			leaflet = L;
@@ -324,9 +346,21 @@
 	});
 
 	// Centraliza o ponto na área visível abaixo do cabeçalho, para o popup não ficar escondido atrás dele.
-	function focus(leafletMap: Leaflet.Map, position: Leaflet.LatLng, zoom: number) {
+	// Com o painel de baixo aberto (celular), o ponto fica no meio do pedaço de mapa entre a caixa e o painel.
+	function focus(leafletMap: Leaflet.Map, position: Leaflet.LatLng, zoom: number, withSheet = false) {
 		const markerPoint = leafletMap.project(position, zoom);
-		leafletMap.flyTo(leafletMap.unproject(markerPoint.subtract([0, topPadding / 2]), zoom), zoom);
+		const sheetHeight = withSheet ? leafletMap.getSize().y * SHEET_SHARE : 0;
+		leafletMap.flyTo(leafletMap.unproject(markerPoint.subtract([0, (topPadding - sheetHeight) / 2]), zoom), zoom);
+	}
+
+	const userZoom = (leafletMap: Leaflet.Map) => (leafletMap.getSize().x < PHONE_MAX_WIDTH ? USER_ZOOM_PHONE : USER_ZOOM);
+	let userDot: Leaflet.CircleMarker | null = null;
+
+	function showUserDot(L: typeof Leaflet, leafletMap: Leaflet.Map, position: Leaflet.LatLng) {
+		if (userDot) return userDot.setLatLng(position);
+		userDot = L.circleMarker(position, { radius: 8, color: '#fff', weight: 3, fillColor: USER_COLOR, fillOpacity: 1, className: 'user-dot' })
+			.bindTooltip('Você está aqui')
+			.addTo(leafletMap);
 	}
 
 	// Se a pessoa permitir e estiver perto da área, o mapa começa nela; senão fica no enquadramento da área.
@@ -337,14 +371,7 @@
 			({ coords }) => {
 				if (isDestroyed()) return;
 				const position = L.latLng(coords.latitude, coords.longitude);
-				let shown = false;
-				const showUser = () => {
-					if (shown || isDestroyed()) return;
-					shown = true;
-					L.circleMarker(position, { radius: 8, color: '#fff', weight: 3, fillColor: USER_COLOR, fillOpacity: 1, className: 'user-dot' })
-						.bindTooltip('Você está aqui')
-						.addTo(leafletMap);
-				};
+				const showUser = () => !isDestroyed() && showUserDot(L, leafletMap, position);
 
 				// Longe da área: centralizar na pessoa mostraria um mapa sem nada da área escolhida.
 				if (position.distanceTo(L.latLng(home.center)) > home.radiusMeters) {
@@ -354,11 +381,44 @@
 				// A bolinha só aparece quando o mapa termina de chegar na pessoa.
 				leafletMap.once('moveend', showUser);
 				setTimeout(showUser, USER_DOT_FALLBACK_MS); // se o mapa não precisar se mexer, não há moveend
-				focus(leafletMap, position, leafletMap.getSize().x < PHONE_MAX_WIDTH ? USER_ZOOM_PHONE : USER_ZOOM);
+				focus(leafletMap, position, userZoom(leafletMap));
 			},
 			() => {}, // Sem permissão ou sem sinal: segue no enquadramento do bairro.
 			{ timeout: LOCATION_TIMEOUT_MS, maximumAge: LOCATION_MAX_AGE_MS }
 		);
+	}
+
+	// Botão "Onde estou": volta para a pessoa depois de arrastar o mapa (aqui não importa se está longe da área).
+	function locateControl(L: typeof Leaflet, leafletMap: Leaflet.Map) {
+		const Control = L.Control.extend({
+			onAdd() {
+				const button = L.DomUtil.create('button', 'locate-button');
+				button.type = 'button';
+				button.title = 'Onde estou';
+				button.setAttribute('aria-label', 'Onde estou');
+				button.textContent = '📍';
+				L.DomEvent.disableClickPropagation(button);
+				L.DomEvent.on(button, 'click', () => {
+					if (!navigator.geolocation) return (button.title = 'Este navegador não informa a localização');
+					button.classList.add('is-busy');
+					navigator.geolocation.getCurrentPosition(
+						({ coords }) => {
+							button.classList.remove('is-busy');
+							const position = L.latLng(coords.latitude, coords.longitude);
+							leafletMap.once('moveend', () => showUserDot(L, leafletMap, position));
+							focus(leafletMap, position, Math.max(leafletMap.getZoom(), userZoom(leafletMap)));
+						},
+						() => {
+							button.classList.remove('is-busy');
+							alert('Não deu para saber onde você está. Libere a localização para este site nas configurações do navegador.');
+						},
+						{ timeout: LOCATION_TIMEOUT_MS, maximumAge: LOCATION_MAX_AGE_MS }
+					);
+				});
+				return button;
+			}
+		});
+		return new Control({ position: 'bottomright' });
 	}
 
 	function suggestEditFromPopup(event: MouseEvent) {

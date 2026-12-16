@@ -82,3 +82,47 @@ body {
 		opacity: 1;
 	}
 }
+
+/* Botão "Onde estou", em cima do + e − do mapa, no mesmo formato deles. */
+.locate-button {
+	display: flex;
+	width: 34px;
+	height: 34px;
+	align-items: center;
+	justify-content: center;
+	border-radius: 6px;
+	border: 2px solid rgb(0 0 0 / 0.2);
+	background: #fff;
+	background-clip: padding-box;
+	font-size: 1.05rem;
+	cursor: pointer;
+}
+
+.locate-button:hover {
+	background-color: #f4f4f4;
+}
+
+.locate-button.is-busy {
+	animation: locate-busy 0.8s ease-in-out infinite alternate;
+}
+
+@keyframes locate-busy {
+	to {
+		opacity: 0.4;
+	}
+}
+
+/* Faixa que desliza para o lado sem mostrar a barra de rolagem (os filtros no celular). */
+@utility scrollbar-none {
+	scrollbar-width: none;
+	&::-webkit-scrollbar {
+		display: none;
+	}
+}
+
+/* Fileira de filtros que rola para o lado (celular): some suave nas beiradas em vez de cortar um botão no meio. */
+@utility fade-edges {
+	@media (width < 40rem) {
+		mask-image: linear-gradient(to right, transparent, #000 0.75rem, #000 calc(100% - 2.5rem), transparent);
+	}
+}

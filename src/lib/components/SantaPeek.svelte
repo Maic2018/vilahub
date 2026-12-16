@@ -8,7 +8,7 @@
 {#if christmas}
 	<span
 		aria-hidden="true"
-		class="santa-peek pointer-events-none fixed right-0 bottom-6 z-[1100] text-4xl leading-none select-none sm:bottom-24 sm:text-6xl"
+		class="santa-peek pointer-events-none fixed right-0 bottom-24 z-[1100] text-4xl leading-none select-none sm:text-6xl"
 		>🎅</span
 	>
 {/if}

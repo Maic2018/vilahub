@@ -13,7 +13,7 @@
 			<p class="text-sm font-semibold text-magenta">Sobre</p>
 			<h1 class="font-poster mt-1 text-4xl text-gray-900 sm:text-5xl">Mundalera</h1>
 		</div>
-		<a href="/" class="text-sm font-medium text-indigo-600 hover:underline">← Mapa</a>
+		<a href="/" class="text-sm max-sm:hidden font-medium text-indigo-600 hover:underline">← Mapa</a>
 	</header>
 
 	<section class="space-y-3 rounded-2xl bg-white p-4 text-gray-700 shadow-sm">
