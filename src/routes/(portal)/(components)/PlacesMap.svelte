@@ -48,6 +48,7 @@
 	const USER_ZOOM = 16;
 	const USER_ZOOM_PHONE = 15;
 	const PHONE_MAX_WIDTH = 640;
+	const USER_DOT_FALLBACK_MS = 4000;
 	const LOCATION_TIMEOUT_MS = 10_000;
 	const LOCATION_MAX_AGE_MS = 5 * 60 * 1000;
 	const USER_COLOR = '#2563eb';
@@ -336,12 +337,23 @@
 			({ coords }) => {
 				if (isDestroyed()) return;
 				const position = L.latLng(coords.latitude, coords.longitude);
-				L.circleMarker(position, { radius: 8, color: '#fff', weight: 3, fillColor: USER_COLOR, fillOpacity: 1 })
-					.bindTooltip('Você está aqui')
-					.addTo(leafletMap);
+				let shown = false;
+				const showUser = () => {
+					if (shown || isDestroyed()) return;
+					shown = true;
+					L.circleMarker(position, { radius: 8, color: '#fff', weight: 3, fillColor: USER_COLOR, fillOpacity: 1, className: 'user-dot' })
+						.bindTooltip('Você está aqui')
+						.addTo(leafletMap);
+				};
 
 				// Longe da área: centralizar na pessoa mostraria um mapa sem nada da área escolhida.
-				if (position.distanceTo(L.latLng(home.center)) > home.radiusMeters) return;
+				if (position.distanceTo(L.latLng(home.center)) > home.radiusMeters) {
+					showUser();
+					return;
+				}
+				// A bolinha só aparece quando o mapa termina de chegar na pessoa.
+				leafletMap.once('moveend', showUser);
+				setTimeout(showUser, USER_DOT_FALLBACK_MS); // se o mapa não precisar se mexer, não há moveend
 				focus(leafletMap, position, leafletMap.getSize().x < PHONE_MAX_WIDTH ? USER_ZOOM_PHONE : USER_ZOOM);
 			},
 			() => {}, // Sem permissão ou sem sinal: segue no enquadramento do bairro.

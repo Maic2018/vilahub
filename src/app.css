@@ -64,3 +64,21 @@ body {
 		animation-duration: 0.01ms !important;
 	}
 }
+
+/* Bolinha azul "Você está aqui": surge com um pulinho quando o mapa termina de chegar na pessoa. */
+.user-dot {
+	transform-box: fill-box;
+	transform-origin: center;
+	animation: user-dot-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes user-dot-pop {
+	from {
+		transform: scale(0);
+		opacity: 0;
+	}
+	to {
+		transform: scale(1);
+		opacity: 1;
+	}
+}
