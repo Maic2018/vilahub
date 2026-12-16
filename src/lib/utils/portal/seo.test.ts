@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Place } from '$lib/types/portal/places';
-import { areaPath, categoryAnchor, placeDescription, idPrefixFromSlug, jsonLdScript, placeJsonLd, placePath, sitemapPaths, sitemapXml } from './seo.ts';
+import { areaPath, categoryAnchor, placeDescription, idPrefixFromSlug, jsonLdScript, placeJsonLd, placePath, sitemapPaths, sitemapXml, muralPath } from './seo.ts';
 
 const bakery: Place = {
 	id: '1a2b3c4d-0000-4000-8000-000000000000',
@@ -41,8 +41,19 @@ test('dados estruturados do ponto e proteção contra fechar a tag script', () =
 });
 
 test('sitemap lista páginas fixas, áreas com pontos e pontos', () => {
-	const paths = sitemapPaths([bakery], ['betania']);
-	assert.deepEqual(paths, ['/', '/lugares', '/mural', '/sobre', '/contato', '/lugares/betania', '/lugar/padaria-pao-cia-1a2b3c4d']);
+	const paths = sitemapPaths([bakery], ['betania'], ['vila-estrela']);
+	assert.deepEqual(paths, [
+		'/',
+		'/lugares',
+		'/mural',
+		'/sobre',
+		'/contato',
+		'/lugares/betania',
+		'/mural/vila-estrela',
+		'/lugar/padaria-pao-cia-1a2b3c4d'
+	]);
+	assert.equal(muralPath('betania'), '/mural/betania');
+	assert.equal(muralPath('bh'), '/mural', 'cidade toda fica no endereço curto');
 	assert.match(sitemapXml('https://exemplo.com', ['/a?b&c']), /<loc>https:\/\/exemplo\.com\/a\?b&#38;c<\/loc>/);
 });
 

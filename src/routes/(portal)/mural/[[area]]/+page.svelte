@@ -5,12 +5,12 @@
 	import { WHOLE_CITY_NAME, WHOLE_CITY_SLUG, inArea } from '$lib/utils/portal/areas';
 	import { PERIODS, formatEventDate, hasHappened, isInPeriod, matchesEventSearch } from '$lib/utils/portal/events';
 	import { page } from '$app/state';
-	import { eventJsonLd, jsonLdScript } from '$lib/utils/portal/seo';
+	import { eventJsonLd, jsonLdScript, muralPath } from '$lib/utils/portal/seo';
 	import type { PageProps } from './$types';
-	import AreaPicker from '../(components)/AreaPicker.svelte';
-	import BrandMark from '../(components)/BrandMark.svelte';
-	import PageMeta from '../(components)/PageMeta.svelte';
-	import EventForm from './(components)/EventForm.svelte';
+	import AreaPicker from '../../(components)/AreaPicker.svelte';
+	import BrandMark from '../../(components)/BrandMark.svelte';
+	import PageMeta from '../../(components)/PageMeta.svelte';
+	import EventForm from '../(components)/EventForm.svelte';
 
 	let { data }: PageProps = $props();
 
@@ -48,10 +48,10 @@
 				<p class="text-xs font-medium tracking-wide text-indigo-600 uppercase">Mural da comunidade</p>
 			</div>
 			<h1 class="sr-only">Eventos {where}</h1>
-			<AreaPicker areas={data.areas} value={data.slug} onchoose={(slug) => goto(`/mural?area=${slug}`)} />
+			<AreaPicker areas={data.areas} value={data.slug} onchoose={(slug) => goto(muralPath(slug))} />
 			<p class="text-sm text-gray-500">
 				Eventos · {CITY}
-				{#if !isWholeCity}· <a href="/mural?area={WHOLE_CITY_SLUG}" class="font-medium text-indigo-600 hover:underline">Ver {WHOLE_CITY_NAME}</a>{/if}
+				{#if !isWholeCity}· <a href={muralPath(WHOLE_CITY_SLUG)} class="font-medium text-indigo-600 hover:underline">Ver {WHOLE_CITY_NAME}</a>{/if}
 			</p>
 		</div>
 		<a href="/?area={data.slug}" class="shrink-0 text-sm font-medium text-indigo-600 hover:underline">← Mapa</a>
@@ -97,7 +97,7 @@
 					<p class="text-sm text-gray-500">
 						📍 {[event.place?.name, event.location].filter(Boolean).join(' · ')}
 						{#if event.area && (isWholeCity || event.area.slug !== data.slug)}
-							<a href="/mural?area={event.area.slug}" class="ml-1 rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-600 hover:bg-gray-200">{event.area.name}</a>
+							<a href={muralPath(event.area.slug)} class="ml-1 rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-600 hover:bg-gray-200">{event.area.name}</a>
 						{/if}
 					</p>
 				{/if}

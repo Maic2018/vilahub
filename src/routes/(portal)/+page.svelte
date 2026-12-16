@@ -5,7 +5,7 @@
 	import { CITY } from '$lib/utils/portal/address';
 	import { AREA_KINDS, DEFAULT_AREA, WHOLE_CITY_NAME, WHOLE_CITY_SLUG, inArea } from '$lib/utils/portal/areas';
 	import { isOnStreet, matchesSearch } from '$lib/utils/portal/places';
-	import { areaPath } from '$lib/utils/portal/seo';
+	import { areaPath, muralPath } from '$lib/utils/portal/seo';
 	import type { PageProps } from './$types';
 	import AreaPicker from './(components)/AreaPicker.svelte';
 	import BrandMark from './(components)/BrandMark.svelte';
@@ -223,7 +223,7 @@
 
 				<div class="flex shrink-0 gap-2">
 					<a
-						href={`/mural?area=${data.slug}`}
+						href={muralPath(data.slug)}
 						aria-label="Mural de eventos"
 						class="rounded-full border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50"
 					>

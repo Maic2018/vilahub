@@ -2,7 +2,7 @@
 	import type { Category } from '$lib/types/portal/places';
 	import { AREA_KINDS, inArea } from '$lib/utils/portal/areas';
 	import { CATEGORIES } from '$lib/utils/portal/places';
-	import { categoryAnchor } from '$lib/utils/portal/seo';
+	import { categoryAnchor, muralPath } from '$lib/utils/portal/seo';
 	import type { PageProps } from './$types';
 	import BrandMark from '../../(components)/BrandMark.svelte';
 	import PageMeta from '../../(components)/PageMeta.svelte';
@@ -35,7 +35,7 @@
 		<h1 class="text-3xl font-extrabold text-gray-900">{area.name}</h1>
 		<p class="text-sm text-gray-500">
 			{[`${data.places.length} lugares`, area.regional, 'Belo Horizonte · MG'].filter(Boolean).join(' · ')} ·
-			<a href={`/mural?area=${area.slug}`} class="font-medium text-indigo-600 hover:underline">Eventos</a>
+			<a href={muralPath(area.slug)} class="font-medium text-indigo-600 hover:underline">Eventos</a>
 		</p>
 	</header>
 

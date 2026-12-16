@@ -1,14 +1,21 @@
-import { error } from '@sveltejs/kit';
+import { error, redirect } from '@sveltejs/kit';
 import type { AreaListItem } from '$lib/types/portal/areas';
 import type { CommunityEvent } from '$lib/types/portal/events';
 import type { Place } from '$lib/types/portal/places';
 import type { Street } from '$lib/types/portal/streets';
 import { DEFAULT_AREA, WHOLE_CITY_SLUG } from '$lib/utils/portal/areas';
+import { muralPath } from '$lib/utils/portal/seo';
 import type { PageLoad } from './$types';
 
-// /mural?area=slug: eventos da área (marcados nela ou em local dela); ?area=bh, os da cidade toda.
-export const load: PageLoad = async ({ fetch, url }) => {
-	const slug = url.searchParams.get('area') ?? DEFAULT_AREA;
+// /mural/betania: eventos da área (marcados nela ou em local dela); /mural, os da cidade toda.
+// Endereço próprio por área para o Google ter uma página para "eventos no Betânia".
+export const load: PageLoad = async ({ fetch, params, url }) => {
+	// Links antigos (/mural?area=betania) e /mural/bh vão para o endereço certo.
+	const legacy = url.searchParams.get('area');
+	if (legacy) redirect(301, muralPath(legacy));
+	if (params.area === WHOLE_CITY_SLUG) redirect(301, muralPath(WHOLE_CITY_SLUG));
+
+	const slug = params.area ?? DEFAULT_AREA;
 	const wholeCity = slug === WHOLE_CITY_SLUG;
 	const area = encodeURIComponent(slug);
 

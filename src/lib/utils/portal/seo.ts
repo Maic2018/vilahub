@@ -1,6 +1,6 @@
 import type { CommunityEvent } from '$lib/types/portal/events';
 import type { Category, Place } from '$lib/types/portal/places';
-import { inArea } from './areas.ts';
+import { inArea, WHOLE_CITY_SLUG } from './areas.ts';
 import { CATEGORIES, normalizeText } from './places.ts';
 
 export const SITE_NAME = 'Mundalera';
@@ -22,6 +22,9 @@ export const idPrefixFromSlug = (slug: string) => slug.slice(-ID_PREFIX_LENGTH);
 
 /** Página do bairro/comunidade com os lugares agrupados por categoria. */
 export const areaPath = (slug: string) => `/lugares/${slug}`;
+
+/** Mural de eventos da área: /mural/betania; a cidade toda fica em /mural. */
+export const muralPath = (slug: string) => (slug === WHOLE_CITY_SLUG ? '/mural' : `/mural/${slug}`);
 
 /** Âncora da categoria dentro da página da área: /lugares/betania#comercio. */
 export const categoryAnchor = (category: Category) => slugify(CATEGORIES[category].label);
@@ -102,7 +105,19 @@ export function sitemapXml(origin: string, paths: string[]) {
 	return `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls}</urlset>`;
 }
 
-/** Todas as páginas públicas: as fixas, uma por bairro/comunidade com pontos e uma por ponto. */
-export function sitemapPaths(places: Place[], areaSlugs: string[]) {
-	return ['/', '/lugares', '/mural', '/sobre', '/contato', ...areaSlugs.map(areaPath), ...places.map(placePath)];
+/**
+ * Todas as páginas públicas: as fixas, uma por bairro/comunidade com pontos, o mural das áreas com eventos
+ * (mural vazio não interessa ao Google) e uma por ponto.
+ */
+export function sitemapPaths(places: Place[], areaSlugs: string[], muralSlugs: string[] = []) {
+	return [
+		'/',
+		'/lugares',
+		'/mural',
+		'/sobre',
+		'/contato',
+		...areaSlugs.map(areaPath),
+		...muralSlugs.map(muralPath),
+		...places.map(placePath)
+	];
 }
