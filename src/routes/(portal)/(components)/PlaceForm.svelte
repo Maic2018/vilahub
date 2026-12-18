@@ -6,6 +6,7 @@
 	import { CATEGORIES, PLACE_LIMITS, placeFormValues, streetAt } from '$lib/utils/portal/places';
 	import { FIELD_CLASS, postSuggestion, type Feedback } from '$lib/utils/portal/suggestions';
 	import AddressFields from './AddressFields.svelte';
+	import { track } from '$lib/analytics/posthog';
 
 	interface Props {
 		streets: Street[];
@@ -56,6 +57,16 @@
 			...(place ? { placeId: place.id, closed } : { location })
 		});
 		sending = false;
+		track('place_suggestion_submitted', {
+			mode: place ? 'edit' : 'new',
+			success: feedback.kind === 'success',
+			error: feedback.kind === 'error' ? feedback.text : undefined,
+			category,
+			neighborhood,
+			has_location: Boolean(location),
+			marked_closed: place ? closed : undefined,
+			place_id: place?.id
+		});
 		if (feedback.kind === 'success' && !place) {
 			name = street = detail = phone = description = '';
 			category = '';

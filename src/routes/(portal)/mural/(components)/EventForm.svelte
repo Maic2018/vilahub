@@ -5,6 +5,7 @@
 	import { EVENT_LIMITS } from '$lib/utils/portal/events';
 	import { FIELD_CLASS, REVIEW_NOTICE, postSuggestion, type Feedback } from '$lib/utils/portal/suggestions';
 	import AddressFields from '../../(components)/AddressFields.svelte';
+	import { track } from '$lib/analytics/posthog';
 
 	interface Props {
 		places: Place[];
@@ -45,6 +46,13 @@
 			startsAt: new Date(`${date}T${time || '00:00'}`).toISOString()
 		});
 		sending = false;
+		track('event_suggestion_submitted', {
+			success: feedback.kind === 'success',
+			error: feedback.kind === 'error' ? feedback.text : undefined,
+			neighborhood,
+			has_place: Boolean(placeId),
+			has_time: Boolean(time)
+		});
 		if (feedback.kind === 'success') title = date = time = placeId = street = location = description = '';
 	}
 </script>

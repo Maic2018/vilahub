@@ -3,6 +3,7 @@
 	import { WHOLE_CITY_SLUG } from '$lib/utils/portal/areas';
 	import { goto } from '$app/navigation';
 	import { tabReset } from './tabReset.svelte';
+	import { track, trackAttributes } from '$lib/analytics/posthog';
 
 	// Barra de baixo no app instalado no celular (no navegador fica escondida), igual em todas as páginas do portal.
 	// Mapa, Lugares e Mural levam sempre ao começo (BH toda, sem filtros), como as abas de um app.
@@ -13,12 +14,13 @@
 	let moreOpen = $state(false);
 	const route = $derived(page.route.id ?? '');
 	const tabs = $derived([
-		{ href: '/', icon: '🗺️', label: 'Mapa', current: route === '/(portal)' },
-		{ href: '/lugares', icon: '📋', label: 'Lugares', current: route.startsWith('/(portal)/lugar') }
+		{ href: '/', icon: '🗺️', label: 'Mapa', tab: 'map' as const, current: route === '/(portal)' },
+		{ href: '/lugares', icon: '📋', label: 'Lugares', tab: 'places' as const, current: route.startsWith('/(portal)/lugar') }
 	]);
 
 	// Mesmo já estando na página, a aba recomeça do zero: navega e depois monta a página de novo.
-	function restart(event: MouseEvent, href: string) {
+	function restart(event: MouseEvent, href: string, tab: 'map' | 'places' | 'mural') {
+		track('tab_bar_clicked', { tab });
 		if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
 		event.preventDefault();
 		moreOpen = false;
@@ -50,7 +52,7 @@
 	class="z-[1200] hidden shrink-0 items-end justify-around border-t border-gray-200 bg-white px-1 pt-1.5 pb-[max(0.4rem,env(safe-area-inset-bottom))] max-sm:app:flex"
 >
 	{#each tabs as tab (tab.label)}
-		<a href={tab.href} onclick={(event) => restart(event, tab.href)} aria-current={tab.current ? 'page' : undefined} class="tab">
+		<a href={tab.href} onclick={(event) => restart(event, tab.href, tab.tab)} aria-current={tab.current ? 'page' : undefined} class="tab">
 			<span class="tab-icon">{tab.icon}</span>{tab.label}
 		</a>
 	{/each}
@@ -59,6 +61,7 @@
 			type="button"
 			onclick={() => {
 				moreOpen = false;
+				track('tab_bar_clicked', { tab: 'suggest' });
 				onsuggest();
 			}}
 			class="tab"
@@ -66,12 +69,15 @@
 			<span class="plus">+</span>Sugerir
 		</button>
 	{:else}
-		<a href={area ? `/?area=${area}&sugerir=1` : '/?sugerir=1'} class="tab"><span class="plus">+</span>Sugerir</a>
+		<a href={area ? `/?area=${area}&sugerir=1` : '/?sugerir=1'} {...trackAttributes('tab_bar_clicked', { tab: 'suggest' })} class="tab"><span class="plus">+</span>Sugerir</a>
 	{/if}
-	<a href="/mural" onclick={(event) => restart(event, '/mural')} aria-current={(route.startsWith('/(portal)/mural') || route.startsWith('/(portal)/evento')) ? 'page' : undefined} class="tab">
+	<a href="/mural" onclick={(event) => restart(event, '/mural', 'mural')} aria-current={(route.startsWith('/(portal)/mural') || route.startsWith('/(portal)/evento')) ? 'page' : undefined} class="tab">
 		<span class="tab-icon">📅</span>Mural
 	</a>
-	<button type="button" onclick={() => (moreOpen = !moreOpen)} aria-expanded={moreOpen} aria-current={moreCurrent ? 'page' : undefined} class="tab">
+	<button type="button" onclick={() => {
+		moreOpen = !moreOpen;
+		if (moreOpen) track('tab_bar_clicked', { tab: 'more' });
+	}} aria-expanded={moreOpen} aria-current={moreCurrent ? 'page' : undefined} class="tab">
 		<span class="tab-icon">☰</span>Mais
 	</button>
 </nav>

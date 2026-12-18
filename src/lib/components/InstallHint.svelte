@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { fly } from 'svelte/transition';
+	import { track } from '$lib/analytics/posthog';
 
 	// iPhone não oferece "instalar" sozinho: uma dica discreta ensina o caminho pelo botão de compartilhar.
 	// Só no iPhone, fora do app instalado, uma vez por visita; o × esconde de vez.
@@ -23,6 +24,7 @@
 		const show = setTimeout(() => {
 			visible = true;
 			sessionStorage.setItem(SHOWN_KEY, '1');
+			track('install_hint_shown');
 		}, SHOW_AFTER_MS);
 		const hide = setTimeout(() => !guide && (visible = false), SHOW_AFTER_MS + HIDE_AFTER_MS);
 		return () => {
@@ -32,6 +34,7 @@
 	});
 
 	function dismiss() {
+		track('install_hint_dismissed', { from: guide ? 'guide' : 'card' });
 		visible = false;
 		guide = false;
 		try {
@@ -53,7 +56,10 @@
 		transition:fly={{ y: 24, duration: 250 }}
 		class="fixed inset-x-3 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-[1300] flex items-center rounded-2xl bg-white text-sm shadow-2xl ring-1 ring-black/5 sm:hidden"
 	>
-		<button type="button" onclick={() => (guide = true)} class="flex min-w-0 flex-1 items-center gap-3 rounded-2xl p-3 pr-1 text-left active:bg-gray-50">
+		<button type="button" onclick={() => {
+			guide = true;
+			track('install_hint_guide_opened');
+		}} class="flex min-w-0 flex-1 items-center gap-3 rounded-2xl p-3 pr-1 text-left active:bg-gray-50">
 			<img src="/icon-192.png" alt="" class="size-10 shrink-0 rounded-xl" />
 			<span class="min-w-0 flex-1 leading-snug text-gray-700">
 				<strong class="block text-gray-900">Tenha o Mundalera na tela inicial</strong>

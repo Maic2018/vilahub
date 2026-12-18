@@ -9,6 +9,7 @@
 	import BrandMark from '../(components)/BrandMark.svelte';
 	import PlaceLinks from '../(components)/PlaceLinks.svelte';
 	import LugaresTabs from '../(components)/LugaresTabs.svelte';
+	import { track } from '$lib/analytics/posthog';
 
 	let { data }: PageProps = $props();
 
@@ -51,6 +52,7 @@
 				return; // Busca trocada no meio: a nova resposta é que vale.
 			}
 			searching = false;
+			track('places_searched', { query: typed, places_count: foundPlaces.length, areas_count: foundAreas.length });
 		}, SEARCH_DELAY_MS);
 		return () => {
 			clearTimeout(timer);

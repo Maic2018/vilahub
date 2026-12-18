@@ -9,6 +9,7 @@
 	import PageMeta from '../../(components)/PageMeta.svelte';
 	import ShareButton from '../../(components)/ShareButton.svelte';
 	import { eventShareText } from '$lib/utils/portal/share';
+	import { trackAttributes } from '$lib/analytics/posthog';
 
 	let { data }: PageProps = $props();
 
@@ -84,19 +85,25 @@
 
 			<div class="flex flex-wrap items-center gap-2 text-sm font-semibold">
 				{#if !past}
-					<a href={googleCalendarUrl(event, url)} target="_blank" rel="noopener" class="rounded-full bg-indigo-600 px-4 py-2 text-white hover:bg-indigo-700">
+					<a
+						href={googleCalendarUrl(event, url)}
+						target="_blank"
+						rel="noopener"
+						{...trackAttributes('event_calendar_clicked', { event_id: event.id, event_title: event.title, surface: 'event_page' })}
+						class="rounded-full bg-indigo-600 px-4 py-2 text-white hover:bg-indigo-700">
 						📅 Salvar no Google Agenda
 					</a>
 				{/if}
 				{#if !past}
 					<ShareButton
 						title={event.title}
+						content={{ type: 'event', id: event.id }}
 						text={eventShareText(event, url)}
 						class="rounded-full bg-magenta px-4 py-2 font-semibold text-white hover:brightness-110"
 					/>
 				{/if}
 				{#if event.sourceUrl}
-					<a href={event.sourceUrl} target="_blank" rel="noopener" class="rounded-full border border-gray-300 px-4 py-2 text-gray-700 hover:bg-gray-50">
+					<a href={event.sourceUrl} target="_blank" rel="noopener" {...trackAttributes('event_source_clicked', { event_id: event.id, surface: 'event_page' })} class="rounded-full border border-gray-300 px-4 py-2 text-gray-700 hover:bg-gray-50">
 						Ver a fonte
 					</a>
 				{/if}

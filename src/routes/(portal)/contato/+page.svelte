@@ -2,6 +2,7 @@
 	import PageMeta from '../(components)/PageMeta.svelte';
 	import { CONTACT_KINDS, CONTACT_LIMITS, type ContactKind } from '$lib/utils/portal/contact';
 	import { FIELD_CLASS, postSuggestion, type Feedback } from '$lib/utils/portal/suggestions';
+	import { track } from '$lib/analytics/posthog';
 
 	let kind = $state<ContactKind>('improvement');
 	let message = $state('');
@@ -17,6 +18,12 @@
 		sending = true;
 		const result = await postSuggestion('/api/portal/contact', { kind, message, name, contact });
 		sending = false;
+		track('contact_submitted', {
+			success: result.kind === 'success',
+			error: result.kind === 'error' ? result.text : undefined,
+			kind,
+			left_contact: Boolean(contact.trim())
+		});
 		feedback =
 			result.kind === 'success' ? { kind: 'success', text: 'Mensagem enviada! Obrigado por ajudar a comunidade.' } : result;
 		if (result.kind === 'success') message = '';

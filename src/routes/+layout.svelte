@@ -5,6 +5,8 @@
 	import MobileTabBar from '$lib/components/MobileTabBar.svelte';
 	import InstallHint from '$lib/components/InstallHint.svelte';
 	import { tabReset } from '$lib/components/tabReset.svelte';
+	import { afterNavigate } from '$app/navigation';
+	import { captureTaggedClick, initAnalytics, setSuperProperties, trackPageview } from '$lib/analytics/posthog';
 
 	let { children } = $props();
 
@@ -12,7 +14,29 @@
 	const route = $derived(page.route.id ?? '');
 	const tabBar = $derived(route.startsWith('/(portal)/'));
 	const tabArea = $derived(page.params.area ?? page.data.place?.areaSlug ?? page.data.event?.area?.slug ?? null);
+
+	// PostHog: uma página vista a cada navegação (inclusive a primeira), com a rota e o bairro.
+	// O bairro também vai como propriedade fixa, para filtrar qualquer evento por ele.
+	$effect(() => {
+		initAnalytics();
+	});
+	afterNavigate(({ type, from }) => {
+		const area = page.data.slug ?? tabArea ?? null;
+		setSuperProperties({ area });
+		trackPageview({
+			route: page.route.id,
+			area,
+			navigation_type: type,
+			previous_route: from?.route.id ?? null,
+			place_id: page.data.place?.id,
+			event_id: page.data.event?.id,
+			place_type: page.params.tipo
+		});
+	});
 </script>
+
+<!-- Cliques em links e botões marcados com data-ph-event (WhatsApp, Como chegar, agenda...). Captura: conta antes de a página sair. -->
+<svelte:document onclickcapture={(event) => captureTaggedClick(event.target)} />
 
 <svelte:head>
 	<link rel="icon" type="image/png" sizes="32x32" href="/favicon.png" />

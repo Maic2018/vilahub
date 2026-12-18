@@ -4,6 +4,7 @@
 	import type { Street } from '$lib/types/portal/streets';
 	import { REVIEW_NOTICE, FIELD_CLASS } from '$lib/utils/portal/suggestions';
 	import PlaceForm from './PlaceForm.svelte';
+	import { track } from '$lib/analytics/posthog';
 
 	export type PlacePanelState = { mode: 'new' | 'edit'; place: Place | null; location?: MapPoint | null };
 
@@ -33,6 +34,7 @@
 
 	function useMyLocation() {
 		if (!navigator.geolocation) {
+			track('place_suggestion_gps_clicked', { result: 'unsupported' });
 			locationMessage = 'Este navegador não informa a localização. Marque o local no mapa.';
 			return;
 		}
@@ -41,6 +43,7 @@
 		navigator.geolocation.getCurrentPosition(
 			({ coords }) => {
 				locating = false;
+				track('place_suggestion_gps_clicked', { result: 'success', accuracy_m: Math.round(coords.accuracy) });
 				const round = (value: number) => Number(value.toFixed(6));
 				panel = { ...panel, location: { latitude: round(coords.latitude), longitude: round(coords.longitude) } };
 				if (coords.accuracy > ROUGH_ACCURACY_METERS)
@@ -48,6 +51,7 @@
 			},
 			(error) => {
 				locating = false;
+				track('place_suggestion_gps_clicked', { result: error.code === error.PERMISSION_DENIED ? 'denied' : 'error' });
 				locationMessage =
 					error.code === error.PERMISSION_DENIED
 						? 'Sem permissão de localização. Libere nas configurações do navegador ou marque o local no mapa.'
@@ -78,7 +82,11 @@
 			<button
 				type="button"
 				aria-pressed={panel.mode === mode.key}
-				onclick={() => panel.mode !== mode.key && (panel = { mode: mode.key, place: null })}
+				onclick={() => {
+					if (panel.mode === mode.key) return;
+					panel = { mode: mode.key, place: null };
+					track('place_suggestion_mode_changed', { mode: mode.key });
+				}}
 				class={[
 					'rounded-full px-3 py-1.5 text-sm font-medium transition-colors',
 					panel.mode === mode.key ? 'bg-white text-indigo-700 shadow-sm' : 'text-gray-600 hover:text-gray-900'

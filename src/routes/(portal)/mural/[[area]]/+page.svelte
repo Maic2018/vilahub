@@ -14,6 +14,8 @@
 	import EventForm from '../(components)/EventForm.svelte';
 	import ShareButton from '../../(components)/ShareButton.svelte';
 	import { eventShareText } from '$lib/utils/portal/share';
+	import { untrack } from 'svelte';
+	import { track, trackAttributes } from '$lib/analytics/posthog';
 
 	let { data }: PageProps = $props();
 
@@ -33,6 +35,19 @@
 			.filter((event) => isInPeriod(event.startsAt, period))
 			.sort((a, b) => Number(hasHappened(a.startsAt)) - Number(hasHappened(b.startsAt)))
 	);
+	// PostHog: busca contada quando a pessoa para de digitar (não a cada letra).
+	const SEARCH_TRACK_DELAY_MS = 1_500;
+	let trackedSearch = '';
+	$effect(() => {
+		const query = search.trim();
+		if (query.length < 2 || query === trackedSearch) return;
+		const timer = setTimeout(() => {
+			trackedSearch = query;
+			track('mural_searched', { query, results_count: visibleEvents.length, area: untrack(() => data.slug) });
+		}, SEARCH_TRACK_DELAY_MS);
+		return () => clearTimeout(timer);
+	});
+
 	const emptyMessage = $derived(
 		search.trim()
 			? `Nenhum evento com "${search.trim()}" ${{ week: 'esta semana', month: 'este mês', year: 'este ano' }[period]}.`
@@ -53,7 +68,10 @@
 			<BrandMark />
 			<h1 class="sr-only">Eventos {where}</h1>
 			<p class="mt-3 text-sm font-semibold text-magenta">Mural de eventos</p>
-			<AreaPicker areas={data.areas} value={data.slug} onchoose={(slug) => goto(muralPath(slug))} />
+			<AreaPicker areas={data.areas} value={data.slug} onchoose={(slug) => {
+				track('area_changed', { area: slug, previous_area: data.slug, source: 'picker', page: 'mural' });
+				goto(muralPath(slug));
+			}} />
 			<p class="mt-1 text-sm text-gray-500">
 				{CITY.replace(' · ', ', ')}
 				{#if !isWholeCity}
@@ -77,7 +95,11 @@
 		{#each PERIODS as option (option.key)}
 			<button
 				type="button"
-				onclick={() => (period = option.key)}
+				onclick={() => {
+					if (period === option.key) return;
+					period = option.key;
+					track('mural_period_changed', { period: option.key, area: data.slug });
+				}}
 				class={[
 					'rounded-full border px-3 py-1.5 text-sm font-medium whitespace-nowrap transition-colors sm:px-4',
 					period === option.key
@@ -134,19 +156,21 @@
 								href={googleCalendarUrl(event, page.url.origin + eventPath(event))}
 								target="_blank"
 								rel="noopener"
+								{...trackAttributes('event_calendar_clicked', { event_id: event.id, event_title: event.title, surface: 'mural' })}
 								class="rounded-full bg-indigo-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-indigo-700"
 							>
 								📅 Salvar no Google Agenda
 							</a>
 							<ShareButton
 								title={event.title}
+								content={{ type: 'event', id: event.id }}
 								text={eventShareText(event, page.url.origin + eventPath(event))}
 								class="rounded-full border border-gray-300 bg-white px-3 py-1.5 text-xs font-bold text-gray-700 hover:bg-gray-100"
 							/>
 						</div>
 					{/if}
 					{#if event.sourceUrl}
-						<a href={event.sourceUrl} target="_blank" rel="noopener" class="mt-2 inline-block text-xs font-medium text-indigo-600 hover:underline">
+						<a href={event.sourceUrl} target="_blank" rel="noopener" {...trackAttributes('event_source_clicked', { event_id: event.id, surface: 'mural' })} class="mt-2 inline-block text-xs font-medium text-indigo-600 hover:underline">
 							Ver a fonte
 						</a>
 					{/if}

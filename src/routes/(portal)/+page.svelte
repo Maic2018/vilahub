@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { fade } from 'svelte/transition';
 	import { afterNavigate, goto, replaceState } from '$app/navigation';
 	import { page } from '$app/state';
@@ -22,6 +23,7 @@
 	import PlaceSheet from './(components)/PlaceSheet.svelte';
 	import StreetCombobox from './(components)/StreetCombobox.svelte';
 	import MobileTabBar from '$lib/components/MobileTabBar.svelte';
+	import { track } from '$lib/analytics/posthog';
 
 	let { data }: PageProps = $props();
 	let street = $state('');
@@ -91,6 +93,7 @@
 	afterNavigate(() => {
 		if (!page.url.searchParams.has('sugerir')) return;
 		placePanel = { mode: 'new', place: null };
+		track('place_suggestion_opened', { mode: 'new', source: 'url' });
 		const url = new URL(page.url);
 		url.searchParams.delete('sugerir');
 		setTimeout(() => replaceState(url, {}));
@@ -209,7 +212,36 @@
 			: { center: CITY_CENTER, radiusMeters: CITY_RADIUS_METERS }
 	);
 
-	const chooseArea = (slug: string) => goto(slug === DEFAULT_AREA ? '/' : `/?area=${slug}`);
+	function chooseArea(slug: string, source: 'picker' | 'map_outline' = 'picker') {
+		track('area_changed', { area: slug, previous_area: data.slug, source, page: 'map' });
+		goto(slug === DEFAULT_AREA ? '/' : `/?area=${slug}`);
+	}
+
+	// PostHog: filtro trocado (qualquer origem: botões, sugestão de ocasião, tirar a marcação).
+	let trackedFilter = untrack(() => filter);
+	$effect(() => {
+		if (filter === trackedFilter) return;
+		track('map_filter_changed', { filter, previous_filter: trackedFilter, area: untrack(() => data.slug) });
+		trackedFilter = filter;
+	});
+
+	// PostHog: busca contada quando a pessoa para de digitar (não a cada letra), com quantos lugares achou.
+	const SEARCH_TRACK_DELAY_MS = 1_500;
+	let trackedSearch = '';
+	$effect(() => {
+		const query = search.trim();
+		if (query.length < MIN_CITY_SEARCH_LENGTH || query === trackedSearch) return;
+		const timer = setTimeout(() => {
+			trackedSearch = query;
+			track('map_searched', { query, results_count: visiblePlaces.length, area: data.slug, whole_city: isWholeCity });
+		}, SEARCH_TRACK_DELAY_MS);
+		return () => clearTimeout(timer);
+	});
+
+	function openSuggestion(source: 'header_button' | 'tab_bar' | 'popup' | 'sheet', place: Place | null = null) {
+		placePanel = { mode: place ? 'edit' : 'new', place };
+		track('place_suggestion_opened', { mode: place ? 'edit' : 'new', source, place_id: place?.id });
+	}
 
 	const emptyMessage = $derived.by(() => {
 		if (shownFilter === 'none') return 'Escolha Todos ou uma categoria (ou busque um nome ou rua) para ver os pontos.';
@@ -229,6 +261,7 @@
 <svelte:window
 	onkeydown={(event) => {
 		if (event.key !== 'Escape') return;
+		if (selectedPlace && !placePanel) track('map_sheet_closed', { method: 'escape' });
 		placePanel = null;
 		selectedPlace = null;
 	}}
@@ -239,21 +272,26 @@
 <div class="relative min-h-0 w-full flex-1">
 	<PlacesMap
 		areas={isWholeCity ? data.outlines : area ? [area] : []}
-		onareaclick={isWholeCity ? chooseArea : undefined}
+		onareaclick={isWholeCity ? (slug) => chooseArea(slug, 'map_outline') : undefined}
 		{visiblePlaces}
 		{dots}
 		{frame}
 		{home}
 		topPadding={headerHeight}
-		onsuggestedit={(place) => (placePanel = { mode: 'edit', place })}
+		onsuggestedit={(place) => openSuggestion('popup', place)}
 		onplaceselect={(place) => {
+			if (!place && selectedPlace && !placePanel) track('map_sheet_closed', { method: 'map_click' });
 			selectedPlace = place;
 			if (place) compact = true;
 		}}
 		ondragstart={() => (compact = true)}
 		focusPlace={data.focusPlace}
 		pickedPoint={placePanel?.mode === 'new' ? (placePanel.location ?? null) : null}
-		onpickpoint={(location) => (placePanel = { mode: 'new', place: null, location })}
+		onpickpoint={(location, method) => {
+			if (placePanel?.mode !== 'new') track('place_suggestion_opened', { mode: 'new', source: 'long_press' });
+			track('map_point_picked', { method });
+			placePanel = { mode: 'new', place: null, location };
+		}}
 		onviewchange={(view) => (mapView = view)}
 	/>
 
@@ -317,7 +355,7 @@
 					</a>
 					<button
 						type="button"
-						onclick={() => (placePanel = { mode: 'new', place: null })}
+						onclick={() => openSuggestion('header_button')}
 						aria-label="Sugerir ponto"
 						class="rounded-full bg-magenta px-3 py-1.5 text-sm font-semibold text-white hover:brightness-110"
 					>
@@ -340,6 +378,8 @@
 						bind:value={street}
 						onselect={(chosen) => {
 							selectedStreet = chosen;
+							const outside = !isWholeCity && !data.streets.some((candidate) => candidate.name === chosen.name);
+							track('map_street_selected', { street: chosen.name, outside_area: outside, area: data.slug });
 							// Rua de fora da área: abre a cidade toda (a rua escolhida continua valendo).
 							if (!isWholeCity && !data.streets.some((candidate) => candidate.name === chosen.name)) goto(`/?area=${WHOLE_CITY_SLUG}`);
 						}}
@@ -354,6 +394,7 @@
 				<button
 					type="button"
 					onclick={() => {
+						track('map_occasion_suggestion_clicked', { occasion: suggestedOccasion, query: search.trim() });
 						filter = suggestedOccasion;
 						search = '';
 					}}
@@ -399,10 +440,13 @@
 	{#if selectedPlace && !placePanel}
 		<PlaceSheet
 			place={selectedPlace}
-			onclose={() => (selectedPlace = null)}
+			onclose={(method) => {
+				track('map_sheet_closed', { method });
+				selectedPlace = null;
+			}}
 			onsuggestedit={(place) => {
 				selectedPlace = null;
-				placePanel = { mode: 'edit', place };
+				openSuggestion('sheet', place);
 			}}
 		/>
 	{/if}
@@ -422,7 +466,7 @@
 	area={data.slug}
 	onsuggest={() => {
 		selectedPlace = null;
-		placePanel = { mode: 'new', place: null };
+		openSuggestion('tab_bar');
 	}}
 />
 </div>

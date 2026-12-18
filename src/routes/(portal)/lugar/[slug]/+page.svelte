@@ -10,6 +10,7 @@
 	import ShareButton from '../../(components)/ShareButton.svelte';
 	import MiniMap from '../../(components)/MiniMap.svelte';
 	import { placeShareText } from '$lib/utils/portal/share';
+	import { trackAttributes } from '$lib/analytics/posthog';
 
 	let { data }: PageProps = $props();
 
@@ -18,6 +19,8 @@
 	const areaName = $derived(place.community ?? place.neighborhood);
 	// O mapa abre na área do lugar já com o ponto dele selecionado.
 	const mapLink = $derived(`/?area=${place.areaSlug ?? 'bh'}&lugar=${place.id}`);
+	const contact = (channel: 'whatsapp' | 'phone' | 'directions') =>
+		trackAttributes('place_contact_clicked', { place_id: place.id, place_name: place.name, category: place.category, channel, surface: 'place_page' });
 	const backLink = $derived(place.areaSlug ? `${areaPath(place.areaSlug)}#${categoryAnchor(place.category)}` : '/lugares');
 </script>
 
@@ -48,21 +51,22 @@
 		{/if}
 
 		<div class="flex flex-wrap gap-2 text-sm font-medium">
-			<a href={directionsLink(place)} target="_blank" rel="noopener" class="rounded-full bg-indigo-600 px-4 py-2 text-white hover:bg-indigo-700">
+			<a href={directionsLink(place)} target="_blank" rel="noopener" {...contact('directions')} class="rounded-full bg-indigo-600 px-4 py-2 text-white hover:bg-indigo-700">
 				Como chegar
 			</a>
 			{#if place.phone}
-				<a href={`tel:${place.phone.replace(/[^\d+]/g, '')}`} class="rounded-full border border-gray-300 px-4 py-2 text-gray-700 hover:bg-gray-50">
+				<a href={`tel:${place.phone.replace(/[^\d+]/g, '')}`} {...contact('phone')} class="rounded-full border border-gray-300 px-4 py-2 text-gray-700 hover:bg-gray-50">
 					Ligar: {place.phone}
 				</a>
 			{/if}
 			{#if place.whatsapp}
-				<a href={whatsappLink(place.whatsapp)} target="_blank" rel="noopener" class="rounded-full border border-gray-300 px-4 py-2 text-gray-700 hover:bg-gray-50">
+				<a href={whatsappLink(place.whatsapp)} target="_blank" rel="noopener" {...contact('whatsapp')} class="rounded-full border border-gray-300 px-4 py-2 text-gray-700 hover:bg-gray-50">
 					WhatsApp
 				</a>
 			{/if}
 			<ShareButton
 				title={place.name}
+				content={{ type: 'place', id: place.id }}
 				text={placeShareText(place, page.url.origin + placePath(place))}
 				class="rounded-full bg-magenta px-4 py-2 text-white hover:brightness-110"
 			/>

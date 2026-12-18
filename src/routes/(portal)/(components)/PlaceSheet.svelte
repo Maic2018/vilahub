@@ -5,10 +5,11 @@
 	import { placePath } from '$lib/utils/portal/seo';
 	import { placeShareText } from '$lib/utils/portal/share';
 	import ShareButton from './ShareButton.svelte';
+	import { trackAttributes } from '$lib/analytics/posthog';
 
 	interface Props {
 		place: Place;
-		onclose: () => void;
+		onclose: (method: 'button' | 'drag') => void;
 		onsuggestedit: (place: Place) => void;
 	}
 
@@ -37,7 +38,7 @@
 		const moved = event.clientY - dragStart;
 		dragStart = null;
 		dragOffset = 0;
-		if (moved > CLOSE_DRAG_PX) onclose();
+		if (moved > CLOSE_DRAG_PX) onclose('drag');
 		else if (moved < -EXPAND_DRAG_PX) expanded = true;
 		else if (Math.abs(moved) < 6) expanded = !expanded; // toque na alça
 	}
@@ -45,6 +46,8 @@
 	const category = $derived(CATEGORIES[place.category]);
 	const phoneDigits = $derived(place.phone?.replace(/[^\d+]/g, '') ?? '');
 	const where = $derived([place.community, place.neighborhood].filter(Boolean).join(' · '));
+	const contact = (channel: 'whatsapp' | 'phone' | 'directions') =>
+		trackAttributes('place_contact_clicked', { place_id: place.id, place_name: place.name, category: place.category, channel, surface: 'map_sheet' });
 </script>
 
 <section
@@ -75,19 +78,20 @@
 				<h2 class="mt-0.5 text-xl leading-tight font-bold text-gray-900">{place.name}</h2>
 				{#if where}<p class="mt-0.5 text-sm text-gray-500">{where}</p>{/if}
 			</div>
-			<button type="button" onclick={onclose} aria-label="Fechar" class="-mr-2 rounded-full p-2 text-xl leading-none text-gray-400 hover:bg-gray-100">×</button>
+			<button type="button" onclick={() => onclose('button')} aria-label="Fechar" class="-mr-2 rounded-full p-2 text-xl leading-none text-gray-400 hover:bg-gray-100">×</button>
 		</div>
 
 		<div class="mt-3 flex gap-2 overflow-x-auto pb-1">
 			{#if place.whatsapp}
-				<a href={whatsappLink(place.whatsapp)} target="_blank" rel="noopener" class="action bg-[#25d366] text-white">💬 WhatsApp</a>
+				<a href={whatsappLink(place.whatsapp)} target="_blank" rel="noopener" {...contact('whatsapp')} class="action bg-[#25d366] text-white">💬 WhatsApp</a>
 			{/if}
 			{#if phoneDigits}
-				<a href="tel:{phoneDigits}" class="action bg-indigo-600 text-white">📞 Ligar</a>
+				<a href="tel:{phoneDigits}" {...contact('phone')} class="action bg-indigo-600 text-white">📞 Ligar</a>
 			{/if}
-			<a href={directionsLink(place)} target="_blank" rel="noopener" class="action bg-gray-100 text-gray-800">🧭 Como chegar</a>
+			<a href={directionsLink(place)} target="_blank" rel="noopener" {...contact('directions')} class="action bg-gray-100 text-gray-800">🧭 Como chegar</a>
 			<ShareButton
 				title={place.name}
+				content={{ type: 'place', id: place.id }}
 				text={placeShareText(place, location.origin + placePath(place))}
 				class="rounded-full bg-magenta px-4 py-[0.55rem] text-sm font-bold whitespace-nowrap text-white"
 			/>

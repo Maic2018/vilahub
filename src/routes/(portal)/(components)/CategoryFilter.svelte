@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { track } from '$lib/analytics/posthog';
 	import type { Category, Occasion, PlaceFilter } from '$lib/types/portal/places';
 	import type { Mood } from '$lib/utils/portal/moods';
 	import { OCCASIONS } from '$lib/utils/portal/occasions';
@@ -66,7 +67,10 @@
 	{#if expanded || hiddenCount > 0}
 		<button
 			type="button"
-			onclick={() => (expanded = !expanded)}
+			onclick={() => {
+				expanded = !expanded;
+				track('map_filters_expanded', { expanded });
+			}}
 			aria-expanded={expanded}
 			class="hidden rounded-full px-3 py-1.5 text-sm font-medium text-indigo-600 hover:bg-indigo-50 sm:inline-block"
 		>

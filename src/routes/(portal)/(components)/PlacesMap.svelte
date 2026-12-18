@@ -7,6 +7,7 @@
 	import { AREA_KINDS } from '$lib/utils/portal/areas';
 	import { CATEGORIES, directionsLink, groupSameSpot, whatsappLink } from '$lib/utils/portal/places';
 	import { placePath } from '$lib/utils/portal/seo';
+	import { track, trackAttributesHtml } from '$lib/analytics/posthog';
 
 	export interface MapView {
 		south: number;
@@ -33,7 +34,7 @@
 		onsuggestedit: (place: Place) => void;
 		/** Local escolhido para um ponto novo: aparece como pino arrastável. */
 		pickedPoint: MapPoint | null;
-		onpickpoint: (point: MapPoint) => void;
+		onpickpoint: (point: MapPoint, method: 'long_press' | 'drag') => void;
 		/** Mapa parou de mexer: a cidade toda carrega os pontos da região visível. */
 		onviewchange?: (view: MapView) => void;
 		/** Celular: tocar num ponto abre o painel de baixo (com isso, o balãozinho do mapa não aparece). */
@@ -90,13 +91,17 @@
 		if (sheet && isPhone()) {
 			created.on('click', (event) => {
 				L.DomEvent.stopPropagation(event);
-				sheet(placesById.get(place.id) ?? place);
+				const current = placesById.get(place.id) ?? place;
+				track('map_place_opened', { place_id: current.id, place_name: current.name, category: current.category, surface: 'map_sheet' });
+				sheet(current);
 				// Aberto do grupo: não mexe no mapa (fecharia o grupo aberto).
 				if (!spider?.members.includes(created)) focus(leafletMap, created.getLatLng(), Math.max(leafletMap.getZoom(), FOCUS_ZOOM), true);
 			});
 		} else {
 			// autoPan desligado: o flyTo já centraliza o ponto e os dois movimentos brigam.
 			created.bindPopup(() => popup(placesById.get(place.id) ?? place), { autoPan: false }).on('click', () => {
+				const current = placesById.get(place.id) ?? place;
+				track('map_place_opened', { place_id: current.id, place_name: current.name, category: current.category, surface: 'map_popup' });
 				// Aberto do grupo: só mostra o popup (mexer no mapa fecharia o grupo aberto).
 				if (spider?.members.includes(created)) return;
 				focus(leafletMap, created.getLatLng(), Math.max(leafletMap.getZoom(), FOCUS_ZOOM));
@@ -172,6 +177,7 @@
 				created.on('click', (event) => {
 					L.DomEvent.stopPropagation(event);
 					if (spider?.key === key) return collapse();
+					track('map_stack_expanded', { count: group.length });
 					// Longe: aproxima primeiro, senão os ícones abertos cobririam meio bairro.
 					if (leafletMap.getZoom() < FOCUS_ZOOM) {
 						collapse();
@@ -207,16 +213,16 @@
 				title: 'Local do novo ponto (arraste para ajustar)',
 				zIndexOffset: 1000
 			})
-			.on('dragend', () => pick(marker.getLatLng()))
+			.on('dragend', () => pick(marker.getLatLng(), 'drag'))
 			.addTo(map);
 		// Marcado pelo GPS fora da área visível: leva o mapa até o pino.
 		if (!map.getBounds().contains(marker.getLatLng())) map.panTo(marker.getLatLng());
 		return () => marker.remove();
 	});
 
-	function pick({ lat, lng }: Leaflet.LatLng) {
+	function pick({ lat, lng }: Leaflet.LatLng, method: 'long_press' | 'drag') {
 		const round = (value: number) => Number(value.toFixed(COORDINATE_DECIMALS));
-		onpickpoint({ latitude: round(lat), longitude: round(lng) });
+		onpickpoint({ latitude: round(lat), longitude: round(lng) }, method);
 	}
 
 	// Uma área escolhida: contorno forte. Cidade toda: bairros discretos, comunidades em laranja por cima
@@ -272,6 +278,7 @@
 					fillOpacity: 0.9
 				}).on('click', (event) => {
 					L.DomEvent.stopPropagation(event);
+					track('map_dot_clicked', { category });
 					focus(leafletMap, event.latlng, USER_ZOOM);
 				})
 			)
@@ -345,7 +352,7 @@
 			}).addTo(leafletMap);
 
 			// Botão direito no computador; no celular o Leaflet transforma "segurar o dedo" em contextmenu.
-			leafletMap.on('contextmenu', (event) => pick(event.latlng));
+			leafletMap.on('contextmenu', (event) => pick(event.latlng, 'long_press'));
 
 			const reportView = () => {
 				const bounds = leafletMap.getBounds();
@@ -401,9 +408,11 @@
 				if (isDestroyed()) return;
 				const position = L.latLng(coords.latitude, coords.longitude);
 				const showUser = () => !isDestroyed() && showUserDot(L, leafletMap, position);
+				const near = position.distanceTo(L.latLng(home.center)) <= home.radiusMeters;
+				track('map_user_located', { near_area: near });
 
 				// Longe da área: centralizar na pessoa mostraria um mapa sem nada da área escolhida.
-				if (position.distanceTo(L.latLng(home.center)) > home.radiusMeters) {
+				if (!near) {
 					showUser();
 					return;
 				}
@@ -428,17 +437,22 @@
 				button.textContent = '📍';
 				L.DomEvent.disableClickPropagation(button);
 				L.DomEvent.on(button, 'click', () => {
-					if (!navigator.geolocation) return (button.title = 'Este navegador não informa a localização');
+					if (!navigator.geolocation) {
+						track('map_locate_clicked', { result: 'unsupported' });
+						return (button.title = 'Este navegador não informa a localização');
+					}
 					button.classList.add('is-busy');
 					navigator.geolocation.getCurrentPosition(
 						({ coords }) => {
 							button.classList.remove('is-busy');
+							track('map_locate_clicked', { result: 'success' });
 							const position = L.latLng(coords.latitude, coords.longitude);
 							leafletMap.once('moveend', () => showUserDot(L, leafletMap, position));
 							focus(leafletMap, position, Math.max(leafletMap.getZoom(), userZoom(leafletMap)));
 						},
 						() => {
 							button.classList.remove('is-busy');
+							track('map_locate_clicked', { result: 'error' });
 							alert('Não deu para saber onde você está. Libere a localização para este site nas configurações do navegador.');
 						},
 						{ timeout: LOCATION_TIMEOUT_MS, maximumAge: LOCATION_MAX_AGE_MS }
@@ -487,8 +501,9 @@
 
 	function popup(place: Place) {
 		const { color, emoji, label } = CATEGORIES[place.category];
-		const link = (href: string, text: string) =>
-			`<a href="${escapeHtml(href)}" target="_blank" rel="noopener" class="font-medium text-indigo-600 hover:underline">${text}</a>`;
+		// O clique nos links de contato é contado pelo layout (atributos data-ph-*).
+		const link = (href: string, text: string, channel: 'whatsapp' | 'phone' | 'directions') =>
+			`<a href="${escapeHtml(href)}" target="_blank" rel="noopener" ${trackAttributesHtml('place_contact_clicked', { place_id: place.id, place_name: place.name, category: place.category, channel, surface: 'map_popup' }, escapeHtml)} class="font-medium text-indigo-600 hover:underline">${text}</a>`;
 
 		return `
 			<div class="space-y-1 text-sm">
@@ -497,9 +512,9 @@
 				${place.description ? `<div class="text-gray-700">${escapeHtml(place.description)}</div>` : ''}
 				${place.address ? `<div class="text-gray-500">${escapeHtml(place.address)}</div>` : ''}
 				<div class="flex gap-4 pt-1">
-					${place.phone ? link(`tel:${place.phone.replace(/[^\d+]/g, '')}`, 'Ligar') : ''}
-					${place.whatsapp ? link(whatsappLink(place.whatsapp), 'WhatsApp') : ''}
-					${link(directionsLink(place), 'Como chegar')}
+					${place.phone ? link(`tel:${place.phone.replace(/[^\d+]/g, '')}`, 'Ligar', 'phone') : ''}
+					${place.whatsapp ? link(whatsappLink(place.whatsapp), 'WhatsApp', 'whatsapp') : ''}
+					${link(directionsLink(place), 'Como chegar', 'directions')}
 					<a href="${escapeHtml(placePath(place))}" class="font-medium text-indigo-600 hover:underline">Ver página</a>
 				</div>
 				<button type="button" data-suggest-edit="${escapeHtml(place.id)}" class="pt-1 text-xs text-gray-500 underline hover:text-gray-800">
