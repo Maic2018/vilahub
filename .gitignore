@@ -26,3 +26,6 @@ test-results
 
 # SQLite local
 /prisma/dev.db*
+
+# Backups do banco de produção (fly ssh sftp get ...)
+*backup*.db
