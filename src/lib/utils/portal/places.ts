@@ -21,7 +21,8 @@ export const directionsLink = (place: Place) =>
 	`https://www.google.com/maps/dir/?api=1&destination=${place.latitude},${place.longitude}`;
 
 export const normalizeText = (text: string) =>
-	text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+	// ’ (apóstrofo do celular/IA) conta igual a ': "Olhos d’Água" = "Olhos d'Água".
+	text.normalize('NFD').replace(/\p{Diacritic}/gu, '').replace(/[’‘`´]/g, "'").toLowerCase();
 
 export const matchesSearch = (place: Place, search: string) => {
 	const query = normalizeText(search.trim());
