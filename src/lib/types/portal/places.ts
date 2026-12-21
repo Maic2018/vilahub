@@ -13,8 +13,11 @@ export type Category =
 /** Para que serve o lugar (date, noite...), deduzido do tipo do ponto: ver utils/portal/occasions. */
 export type Occasion = 'date' | 'night' | 'kids';
 
-/** 'none' = tudo desmarcado: o mapa fica só com os contornos. */
-export type PlaceFilter = Category | Occasion | 'all' | 'none';
+/** Tema de evento com filtro e alfinete próprios no mapa: ver utils/portal/eventThemes. */
+export type EventTheme = 'run' | 'christmas';
+
+/** 'none' = tudo desmarcado: o mapa fica só com os contornos. Tema de evento: só os eventos dele, sem pontos. */
+export type PlaceFilter = Category | Occasion | EventTheme | 'all' | 'none';
 
 export interface Place {
 	id: string;

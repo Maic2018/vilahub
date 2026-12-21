@@ -3,10 +3,13 @@
 	import type * as Leaflet from 'leaflet';
 	import { onMount, untrack } from 'svelte';
 	import type { AreaOutline } from '$lib/types/portal/areas';
-	import type { Category, MapPoint, Place, PlaceDot } from '$lib/types/portal/places';
+	import type { MapEvent } from '$lib/types/portal/events';
+	import type { Category, EventTheme, MapPoint, Place, PlaceDot } from '$lib/types/portal/places';
+	import { EVENT_THEMES } from '$lib/utils/portal/eventThemes';
+	import { formatEventDate } from '$lib/utils/portal/events';
 	import { AREA_KINDS } from '$lib/utils/portal/areas';
 	import { CATEGORIES, directionsLink, groupSameSpot, whatsappLink } from '$lib/utils/portal/places';
-	import { placePath } from '$lib/utils/portal/seo';
+	import { eventPath, placePath } from '$lib/utils/portal/seo';
 	import { track, trackAttributesHtml } from '$lib/analytics/posthog';
 
 	export interface MapView {
@@ -23,6 +26,10 @@
 		/** Com isso, os contornos ficam clicáveis (cidade toda: clicar abre a área). */
 		onareaclick?: (slug: string) => void;
 		visiblePlaces: Place[];
+		/** Filtro 🏃 Corrida / 🎄 Natal: alfinetes dos eventos (vários no mesmo lugar = um alfinete com o número). */
+		visibleEvents?: MapEvent[];
+		/** Tema marcado: define o ícone e a cor dos alfinetes de evento. */
+		eventTheme?: EventTheme | null;
 		/** Cidade toda, mapa afastado: bolinhas coloridas no lugar dos ícones (milhares de ícones travariam). */
 		dots?: PlaceDot[];
 		/** Pontos que o mapa enquadra; muda o conteúdo = enquadra de novo. */
@@ -45,7 +52,7 @@
 		focusPlace?: Place | null;
 	}
 
-	let { areas, onareaclick, visiblePlaces, dots = [], frame, home, topPadding, onsuggestedit, pickedPoint, onpickpoint, onviewchange, onplaceselect, ondragstart, focusPlace = null }: Props = $props();
+	let { areas, onareaclick, visiblePlaces, visibleEvents = [], eventTheme = null, dots = [], frame, home, topPadding, onsuggestedit, pickedPoint, onpickpoint, onviewchange, onplaceselect, ondragstart, focusPlace = null }: Props = $props();
 
 	const FALLBACK_ZOOM = 16;
 	const MAX_FIT_ZOOM = 17;
@@ -195,6 +202,29 @@
 		if (spider && !keep.has(spider.stack)) collapse();
 		for (const marker of spider?.members ?? []) keep.add(marker);
 		for (const marker of [...markersById.values(), ...stacksByKey.values()]) if (!keep.has(marker)) marker.remove();
+	});
+
+	// Eventos do tema: um alfinete por endereço, com a lista dos eventos dali no balão (em ordem de data).
+	$effect(() => {
+		if (!map || !leaflet || !eventTheme || !visibleEvents.length) return;
+		const L = leaflet;
+		const theme = eventTheme;
+		const spots = Map.groupBy(visibleEvents, (event) => `${event.latitude.toFixed(5)},${event.longitude.toFixed(5)}`);
+		const layer = L.layerGroup(
+			[...spots.values()].map((group) =>
+				L.marker([group[0].latitude, group[0].longitude], {
+					icon: eventPin(L, theme, group.length),
+					title: group.length === 1 ? group[0].title : `${group.length} eventos neste lugar`,
+					zIndexOffset: 500
+				})
+					.bindPopup(() => eventPopup(theme, group), { maxWidth: 300, maxHeight: 320 })
+					.on('click', (event) => {
+						L.DomEvent.stopPropagation(event);
+						track('map_event_pin_opened', { theme, count: group.length, event_id: group[0].id, event_title: group[0].title });
+					})
+			)
+		).addTo(map);
+		return () => layer.remove();
 	});
 
 	const groupById = (key: string) => key.split('|').flatMap((id) => placesById.get(id) ?? []);
@@ -494,6 +524,49 @@
 			iconSize: [40, 40],
 			iconAnchor: [20, 20]
 		});
+	}
+
+	// Gota (ponta embaixo), diferente da bolinha dos lugares: é evento, não ponto fixo.
+	function eventPin(L: typeof Leaflet, theme: EventTheme, count: number) {
+		const { color, emoji } = EVENT_THEMES[theme];
+		const badge = count > 1
+			? `<span class="absolute -top-2 -right-2 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-white bg-gray-900 px-1 text-[11px] leading-none font-bold text-white">${count}</span>`
+			: '';
+		return L.divIcon({
+			className: '',
+			html: `<div class="relative h-10 w-10"><div class="absolute inset-0 rotate-45 rounded-full rounded-br-none border-2 border-white shadow-lg" style="background:${color}"></div><div class="absolute inset-0 flex items-center justify-center text-xl">${emoji}</div>${badge}</div>`,
+			iconSize: [40, 40],
+			// A ponta da gota (embaixo, no meio) fica no endereço.
+			iconAnchor: [20, 48],
+			popupAnchor: [0, -46]
+		});
+	}
+
+	const MAX_EVENTS_IN_POPUP = 8;
+
+	function eventPopup(theme: EventTheme, group: MapEvent[]) {
+		const { color, emoji, label } = EVENT_THEMES[theme];
+		const shown = group.slice(0, MAX_EVENTS_IN_POPUP);
+		const { location, areaName, approximate } = group[0];
+		const place = location ?? areaName ?? '';
+		const items = shown
+			.map(
+				(event) => `
+				<li>
+					<a href="${escapeHtml(eventPath(event))}" class="font-semibold text-gray-900 hover:text-indigo-600 hover:underline">${escapeHtml(event.title)}</a>
+					<div class="text-xs text-gray-500">${escapeHtml(formatEventDate(event.startsAt))}</div>
+				</li>`
+			)
+			.join('');
+		const more = group.length > shown.length ? `<div class="text-xs text-gray-500">e mais ${group.length - shown.length} no mural</div>` : '';
+		return `
+			<div class="space-y-2 text-sm">
+				<div class="text-xs font-medium" style="color:${color}">${emoji} ${label}${group.length > 1 ? ` · ${group.length} eventos` : ''}</div>
+				<ul class="space-y-2">${items}</ul>
+				${more}
+				${place ? `<div class="text-gray-500">📍 ${escapeHtml(place)}</div>` : ''}
+				${approximate ? `<div class="text-xs text-amber-700">Local aproximado${areaName ? ` (${escapeHtml(areaName)})` : ''}: confira o endereço na página do evento.</div>` : ''}
+			</div>`;
 	}
 
 	const escapeHtml = (text: string) =>

@@ -7,6 +7,8 @@ test('cada filtro tem um clima; Todos e nenhum ficam no tema normal', () => {
 	assert.equal(moodFor('none'), null);
 	assert.ok(moodFor('date')!.emojis.includes('💕'), 'date: corações');
 	assert.match(moodFor('kids')!.card, /radial-gradient/, 'crianças: bolinhas');
+	assert.ok(moodFor('run')!.emojis.includes('🏃'), 'corrida');
+	assert.ok(moodFor('christmas')!.emojis.includes('🎄'), 'Natal');
 	assert.ok(moodFor('recreation')!.emojis.includes('🌳'), 'cada categoria tem os seus emojis');
 });
 

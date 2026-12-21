@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { track } from '$lib/analytics/posthog';
-	import type { Category, Occasion, PlaceFilter } from '$lib/types/portal/places';
+	import type { Category, EventTheme, Occasion, PlaceFilter } from '$lib/types/portal/places';
+	import { EVENT_THEMES } from '$lib/utils/portal/eventThemes';
 	import type { Mood } from '$lib/utils/portal/moods';
 	import { OCCASIONS } from '$lib/utils/portal/occasions';
 	import { CATEGORIES } from '$lib/utils/portal/places';
@@ -11,12 +12,14 @@
 		filter: PlaceFilter;
 		/** Clima do filtro marcado: o botão marcado usa a cor dele. */
 		mood?: Mood | null;
+		/** Temas dos eventos com alfinete (corrida, Natal): um item por evento, para contar. */
+		events?: { themes: EventTheme[] }[];
 	}
 
-	let { places, filter = $bindable(), mood = null }: Props = $props();
+	let { places, filter = $bindable(), mood = null, events = [] }: Props = $props();
 
-	// Fechado mostra Todos e as ocasiões; as categorias ficam no "+N filtros" para o cabeçalho não cobrir o mapa.
-	const COLLAPSED_COUNT = 1 + Object.keys(OCCASIONS).length;
+	// Fechado mostra Todos, as ocasiões e os temas de evento; as categorias ficam no "+N filtros" para o cabeçalho não cobrir o mapa.
+	const COLLAPSED_COUNT = 1 + Object.keys(OCCASIONS).length + Object.keys(EVENT_THEMES).length;
 	let expanded = $state(false);
 
 	const options = $derived(
@@ -26,6 +29,11 @@
 				key: occasion as PlaceFilter,
 				label: `${OCCASIONS[occasion].emoji} ${OCCASIONS[occasion].label}`,
 				count: places.filter((place) => place.occasions.includes(occasion)).length
+			})),
+			...(Object.keys(EVENT_THEMES) as EventTheme[]).map((theme) => ({
+				key: theme as PlaceFilter,
+				label: `${EVENT_THEMES[theme].emoji} ${EVENT_THEMES[theme].label}`,
+				count: events.filter((event) => event.themes.includes(theme)).length
 			})),
 			...(Object.keys(CATEGORIES) as Category[]).map((category) => ({
 				key: category as PlaceFilter,

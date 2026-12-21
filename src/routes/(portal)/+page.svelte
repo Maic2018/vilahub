@@ -6,7 +6,8 @@
 	import type { Place, PlaceDot, PlaceFilter } from '$lib/types/portal/places';
 	import type { Street } from '$lib/types/portal/streets';
 	import { AREA_KINDS, DEFAULT_AREA, WHOLE_CITY_NAME, WHOLE_CITY_SLUG, inArea } from '$lib/utils/portal/areas';
-	import { isOnStreet, matchesSearch } from '$lib/utils/portal/places';
+	import { isOnStreet, matchesSearch, normalizeText } from '$lib/utils/portal/places';
+	import { EVENT_THEMES, isEventTheme } from '$lib/utils/portal/eventThemes';
 	import { isChristmasSeason, moodFor } from '$lib/utils/portal/moods';
 	import { findPlaceType } from '$lib/utils/portal/placeTypes';
 	import { areaPath, muralPath } from '$lib/utils/portal/seo';
@@ -158,6 +159,15 @@
 	const visiblePlaces = $derived(
 		matchingPlaces.filter((place) => matchesPlaceFilter({ category: place.category, occasions: placeOccasions(place) }, shownFilter))
 	);
+	// 🏃 Corrida / 🎄 Natal: no lugar dos pontos, os alfinetes dos eventos do tema (a busca filtra pelo nome ou local).
+	const eventTheme = $derived(isEventTheme(filter) ? filter : null);
+	const visibleEvents = $derived.by(() => {
+		if (!eventTheme) return [];
+		const query = normalizeText(search.trim());
+		return data.mapEvents.filter(
+			(event) => event.themes.includes(eventTheme) && (!query || normalizeText(`${event.title} ${event.location ?? ''}`).includes(query))
+		);
+	});
 	// Cidade toda com o mapa afastado: todos os pontos como bolinhas (respeitando o filtro de categoria).
 	const showDots = $derived(isWholeCity && !zoomedIn && !citySearch && !focusedStreet);
 	const dots = $derived<PlaceDot[]>(
@@ -200,6 +210,7 @@
 			};
 			return corners(clipped.south < clipped.north && clipped.west < clipped.east ? clipped : focusedStreet);
 		}
+		if (visibleEvents.length) return visibleEvents.map((event): [number, number] => [event.latitude, event.longitude]);
 		if (isWholeCity) return citySearch ? visiblePlaces.map((place): [number, number] => [place.latitude, place.longitude]) : cityFrame;
 		const points = visiblePlaces.map((place): [number, number] => [place.latitude, place.longitude]);
 		// Sem filtros, o enquadramento inclui a área inteira, não só os pontos.
@@ -244,6 +255,7 @@
 	}
 
 	const emptyMessage = $derived.by(() => {
+		if (eventTheme) return `Nenhum evento de ${EVENT_THEMES[eventTheme].label.toLowerCase()} ${area ? inArea(area.name) : 'em BH'} de hoje em diante${search.trim() ? ' com essa busca' : ''}.`;
 		if (shownFilter === 'none') return 'Escolha Todos ou uma categoria (ou busque um nome ou rua) para ver os pontos.';
 		if (focusedStreet) return `Nenhum ponto cadastrado na ${focusedStreet.name}.`;
 		if (showDots) return dots.length ? 'Aproxime o mapa ou clique numa bolinha para ver os detalhes dos pontos.' : 'Nenhum ponto nesta categoria.';
@@ -274,6 +286,8 @@
 		areas={isWholeCity ? data.outlines : area ? [area] : []}
 		onareaclick={isWholeCity ? (slug) => chooseArea(slug, 'map_outline') : undefined}
 		{visiblePlaces}
+		{visibleEvents}
+		{eventTheme}
 		{dots}
 		{frame}
 		{home}
@@ -405,7 +419,7 @@
 			{/if}
 
 			<div class={['relative', compact && 'max-sm:hidden']}>
-				<CategoryFilter places={categoryCounts} bind:filter {mood} />
+				<CategoryFilter places={categoryCounts} events={data.mapEvents} bind:filter {mood} />
 				{#if fingerHint && !compact}
 					<span aria-hidden="true" class="swipe-finger pointer-events-none absolute right-8 -bottom-5 text-3xl select-none sm:hidden" out:fade={{ duration: 400 }}
 						>👆</span
@@ -413,7 +427,7 @@
 				{/if}
 			</div>
 
-			{#if visiblePlaces.length === 0 && !suggestedOccasion}
+			{#if visiblePlaces.length === 0 && visibleEvents.length === 0 && !suggestedOccasion}
 				{#if shownFilter === 'none' && swipeHint && !compact}
 					<p class="mt-2 text-sm text-gray-500 sm:hidden" out:fade={{ duration: 400 }}>
 						Arraste os filtros para o lado para ver mais categorias e toque em alguma para ver os pontos no mapa.

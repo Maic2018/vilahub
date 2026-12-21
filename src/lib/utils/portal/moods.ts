@@ -1,4 +1,5 @@
-import type { Category, Occasion, PlaceFilter } from '$lib/types/portal/places';
+import type { Category, EventTheme, Occasion, PlaceFilter } from '$lib/types/portal/places';
+import { isEventTheme } from './eventThemes.ts';
 import { isOccasion } from './occasions.ts';
 import { CATEGORIES } from './places.ts';
 
@@ -35,6 +36,21 @@ const OCCASION_MOODS: Record<Occasion, Omit<Mood, 'onAccent'>> = {
 		accent: '#ea580c',
 		card: 'radial-gradient(circle, #fcd34d 1.3px, transparent 1.6px) 0 0 / 16px 16px, #fffbeb',
 		emojis: ['🎈', '🧸', '🪁', '⭐', '🖍️', '🍭']
+	}
+};
+
+const EVENT_THEME_MOODS: Record<EventTheme, Omit<Mood, 'onAccent'>> = {
+	// Faixa de largada: vermelho com a caixa levemente rosada.
+	run: {
+		accent: '#e11d48',
+		card: 'linear-gradient(180deg, #fff1f2 0%, #ffffff 75%)',
+		emojis: ['🏃', '👟', '🏅', '⏱️', '💨', '🏁']
+	},
+	// Pinheiro e luzinhas.
+	christmas: {
+		accent: '#15803d',
+		card: 'linear-gradient(180deg, #ecfdf3 0%, #fff7f7 80%)',
+		emojis: ['🎄', '⭐', '🎁', '❄️', '🔔', '✨']
 	}
 };
 
@@ -78,7 +94,7 @@ function categoryMood(category: Category): Omit<Mood, 'onAccent'> {
 /** null = Todos ou nenhum filtro: tema normal. */
 export function moodFor(filter: PlaceFilter): Mood | null {
 	if (filter === 'all' || filter === 'none') return null;
-	const mood = isOccasion(filter) ? OCCASION_MOODS[filter] : categoryMood(filter);
+	const mood = isEventTheme(filter) ? EVENT_THEME_MOODS[filter] : isOccasion(filter) ? OCCASION_MOODS[filter] : categoryMood(filter);
 	return { ...mood, onAccent: textOn(mood.accent) };
 }
 

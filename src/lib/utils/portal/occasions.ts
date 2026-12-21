@@ -1,4 +1,5 @@
 import type { Category, Occasion, Place, PlaceFilter } from '$lib/types/portal/places';
+import { isEventTheme } from './eventThemes.ts';
 import { normalizeText } from './places.ts';
 
 // shortcut: ocasião deduzida do tipo do ponto (descrição vinda do OSM: "Bar", "Restaurante"...). Refinar depois
@@ -35,7 +36,8 @@ export const placeOccasions = (place: Pick<Place, 'category' | 'description'>): 
 /** Um filtro (Todos, categoria ou ocasião) aceita este ponto? */
 export function matchesPlaceFilter(item: { category: Category; occasions: Occasion[] }, filter: PlaceFilter) {
 	if (filter === 'all') return true;
-	if (filter === 'none') return false;
+	// Corrida e Natal são filtros de evento: o mapa mostra os alfinetes dos eventos, não pontos.
+	if (filter === 'none' || isEventTheme(filter)) return false;
 	return isOccasion(filter) ? item.occasions.includes(filter) : item.category === filter;
 }
 

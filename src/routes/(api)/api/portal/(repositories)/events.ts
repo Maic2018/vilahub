@@ -17,3 +17,26 @@ export const findEvents = (areaId: string | null) =>
 
 export const findEventsByIdPrefix = (prefix: string) =>
 	prisma.event.findMany({ where: { id: { startsWith: prefix } }, take: 2, include: EVENT_INCLUDE });
+
+// Mapa: só eventos de hoje em diante com alfinete, e só os campos do balão.
+export const findMapEvents = (areaId: string | null, from: Date) =>
+	prisma.event.findMany({
+		where: {
+			startsAt: { gte: from },
+			latitude: { not: null },
+			...(areaId ? { OR: [{ areaId }, { place: { areas: { some: { areaId } } } }] } : {})
+		},
+		orderBy: { startsAt: 'asc' },
+		select: {
+			id: true,
+			title: true,
+			description: true,
+			startsAt: true,
+			location: true,
+			latitude: true,
+			longitude: true,
+			geocodedFrom: true,
+			area: { select: { name: true } },
+			place: { select: { areas: { select: { area: { select: { name: true } } }, take: 1 } } }
+		}
+	});

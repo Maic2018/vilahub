@@ -1,6 +1,6 @@
 // Catálogo de eventos do PostHog: cada evento enviado pelo app está aqui, com as propriedades dele.
 // Nome no formato objeto_ação (snake_case). Mudar um nome quebra os gráficos já montados no PostHog: prefira criar um novo.
-import type { Category, PlaceFilter } from '$lib/types/portal/places';
+import type { Category, PlaceFilter, EventTheme } from '$lib/types/portal/places';
 import type { EventPeriod } from '$lib/types/portal/events';
 
 /** Onde, na tela, a ação aconteceu (o mesmo botão existe em vários lugares). */
@@ -30,6 +30,8 @@ export interface AnalyticsEvents {
 	map_stack_expanded: { count: number };
 	/** Bolinha da cidade toda clicada (aproxima). */
 	map_dot_clicked: { category: Category };
+	/** Alfinete de evento (🏃 Corrida / 🎄 Natal) aberto; count = eventos naquele lugar. */
+	map_event_pin_opened: { theme: EventTheme; count: number; event_id: string; event_title: string };
 	/** Botão "Onde estou". */
 	map_locate_clicked: { result: 'success' | 'error' | 'unsupported' };
 	/** Localização automática ao abrir o mapa. */

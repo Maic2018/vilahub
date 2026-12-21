@@ -38,6 +38,11 @@ model Event {
   placeId     String?
   sourceUrl   String? // preenchido nos eventos pesquisados; posts do site não têm
   areaId      String? // região do evento; sem ela, vale a região do local (place)
+  // Alfinete no mapa (npm run geocode:events). geocodedFrom: place (local cadastrado), address (endereço
+  // achado no OpenStreetMap), street (meio da rua) ou area (centro do bairro: aproximado).
+  latitude     Float?
+  longitude    Float?
+  geocodedFrom String?
   createdAt   DateTime @default(now())
 
   place Place? @relation(fields: [placeId], references: [id])

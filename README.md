@@ -78,6 +78,19 @@ em Toda BH). Rodar de novo não duplica. A mesma atração várias vezes na mesm
 "Também em 16/12, 17/12..." na descrição.
 Evento de uma área = marcado nela (`areaId`) ou num local (`placeId`) que fica nela.
 
+Pesquisa feita por outra IA (ChatGPT etc.) passa antes pelo verificador:
+`npm run check:events -- pesquisa.md --sections 1,2 --out scripts/events-research/<data>-<fonte>.json --report relatorio.md`
+(aceita .md com blocos ```json ou .json). Ele recusa evento sem data, repetido ou que provavelmente já está no banco com
+outro título, testa cada link (quebrado = recusado; bloqueado pela Sympla/Cloudflare = conferir no navegador) e avisa
+quando o dia do evento não aparece na página da fonte ou a área não existe no mapa. `--strict` também recusa esses;
+`--no-links` pula a rede. Depois, `npm run import:events` com o arquivo gerado.
+
+Depois de importar (ou de cadastrar evento no Studio), `npm run geocode:events` põe o alfinete no mapa dos eventos
+de hoje em diante que ainda não têm: local cadastrado → endereço no OpenStreetMap (1 busca/s; respostas guardadas
+em `scripts/geocode-cache.json`, que vai no git) → meio da rua → centro do bairro (o balão avisa "local aproximado").
+`--all` refaz todos (ex.: endereço corrigido). No mapa, os filtros 🏃 Corrida e 🎄 Natal mostram esses alfinetes;
+o tema sai do título/descrição (`src/lib/utils/portal/eventThemes.ts`).
+
 API (os POST enviam o email e respondem 202):
 - `GET /api/portal/areas`: áreas com quantidade de pontos; `?outlines=1` com os contornos; `/areas/<slug>` uma só
 - `GET /api/portal/places`: `?area=<slug>`, `?bounds=sul,oeste,norte,leste` (até 0,06°) ou `?q=padaria`;

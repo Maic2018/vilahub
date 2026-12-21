@@ -1,5 +1,6 @@
 import { error } from '@sveltejs/kit';
 import type { AreaDetail, AreaListItem, AreaOutline } from '$lib/types/portal/areas';
+import type { MapEvent } from '$lib/types/portal/events';
 import type { Place, PlaceDot } from '$lib/types/portal/places';
 import type { Street } from '$lib/types/portal/streets';
 import { DEFAULT_AREA, WHOLE_CITY_SLUG } from '$lib/utils/portal/areas';
@@ -20,16 +21,20 @@ export const load: PageLoad = async ({ fetch, url }) => {
 		return response.json();
 	}
 
-	const [areas, outlines, detail, places, streets, dots, focusPlace] = await Promise.all([
+	const [areas, outlines, detail, places, streets, dots, focusPlace, mapEvents] = await Promise.all([
 		get<AreaListItem[]>('/api/portal/areas'),
 		wholeCity ? get<AreaOutline[]>('/api/portal/areas?outlines=1') : [],
 		wholeCity ? null : get<AreaDetail>(`/api/portal/areas/${area}`),
 		wholeCity ? [] : get<Place[]>(`/api/portal/places?area=${area}`),
 		wholeCity ? [] : get<Street[]>(`/api/portal/streets?area=${area}`),
 		wholeCity ? get<PlaceDot[]>('/api/portal/places?dots=1') : [],
-		placeId ? focusPlaceOf(fetch, placeId) : null
+		placeId ? focusPlaceOf(fetch, placeId) : null,
+		// Eventos de corrida e de Natal com alfinete (filtros 🏃 e 🎄). Falhou: o mapa abre sem eles.
+		fetch(`/api/portal/events?map=1${wholeCity ? '' : `&area=${area}`}`)
+			.then((response) => (response.ok ? (response.json() as Promise<MapEvent[]>) : []))
+			.catch((): MapEvent[] => [])
 	]);
-	return { slug, areas, outlines, area: detail, places, streets, dots, focusPlace };
+	return { slug, areas, outlines, area: detail, places, streets, dots, focusPlace, mapEvents };
 };
 
 // Lugar que não existe mais: o mapa abre normal, sem ponto selecionado.
