@@ -35,6 +35,19 @@
 			.filter((event) => isInPeriod(event.startsAt, period))
 			.sort((a, b) => Number(hasHappened(a.startsAt)) - Number(hasHappened(b.startsAt)))
 	);
+	// Centenas de cartões de uma vez deixavam o mural pesado (no celular, principalmente): mostra de 40 em 40.
+	const PAGE_SIZE = 40;
+	let shownCount = $state(PAGE_SIZE);
+	// Trocou a aba ou a busca: volta para os primeiros.
+	$effect(() => {
+		void period;
+		void search;
+		shownCount = PAGE_SIZE;
+	});
+	const shownEvents = $derived(visibleEvents.slice(0, shownCount));
+	// Dados para o Google: os próximos 50 (cada evento tem os dele completos na própria página).
+	const JSON_LD_LIMIT = 50;
+
 	// PostHog: busca contada quando a pessoa para de digitar (não a cada letra).
 	const SEARCH_TRACK_DELAY_MS = 1_500;
 	let trackedSearch = '';
@@ -59,7 +72,7 @@
 <PageMeta
 	title={`Eventos ${where} · Mural da comunidade`}
 	description={`Agenda de eventos ${where}${isWholeCity ? '' : ', em Belo Horizonte'}: feiras, festas, cultura e esporte esta semana, este mês e este ano.`}
-	jsonLd={upcomingEvents.length ? jsonLdScript(upcomingEvents.map((event) => eventJsonLd(event, page.url.origin + eventPath(event)))) : undefined}
+	jsonLd={upcomingEvents.length ? jsonLdScript(upcomingEvents.slice(0, JSON_LD_LIMIT).map((event) => eventJsonLd(event, page.url.origin + eventPath(event)))) : undefined}
 />
 
 <main class="mx-auto min-h-dvh max-w-3xl space-y-6 bg-gray-50 p-4">
@@ -116,7 +129,7 @@
 	</nav>
 
 	<section class="space-y-3">
-		{#each visibleEvents as event (event.id)}
+		{#each shownEvents as event (event.id)}
 			{@const date = eventDateParts(event.startsAt)}
 			{@const past = hasHappened(event.startsAt)}
 			<!-- Cada evento é um cartaz: a data, grande e colorida, é o que se lê primeiro. -->
@@ -179,6 +192,18 @@
 		{:else}
 			<p class="rounded-xl bg-white p-4 text-sm text-gray-500 ring-1 ring-gray-200">{emptyMessage}</p>
 		{/each}
+		{#if visibleEvents.length > shownEvents.length}
+			<button
+				type="button"
+				onclick={() => {
+					shownCount += PAGE_SIZE;
+					track('mural_show_more_clicked', { shown: shownCount, total: visibleEvents.length, period, area: data.slug });
+				}}
+				class="w-full rounded-full border border-gray-300 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-100"
+			>
+				Mostrar mais ({visibleEvents.length - shownEvents.length} {visibleEvents.length - shownEvents.length === 1 ? 'evento' : 'eventos'})
+			</button>
+		{/if}
 	</section>
 
 	<EventForm places={data.places} streets={data.streets} areas={data.areas} defaultArea={isWholeCity ? '' : areaName} />

@@ -4,6 +4,7 @@ import type { CommunityEvent } from '$lib/types/portal/events';
 import type { Place } from '$lib/types/portal/places';
 import type { Street } from '$lib/types/portal/streets';
 import { DEFAULT_AREA, WHOLE_CITY_SLUG } from '$lib/utils/portal/areas';
+import { muralRange } from '$lib/utils/portal/events';
 import { muralPath } from '$lib/utils/portal/seo';
 import type { PageLoad } from './$types';
 
@@ -26,9 +27,12 @@ export const load: PageLoad = async ({ fetch, params, url }) => {
 		return response.json();
 	}
 
+	// Só os dias que as abas (semana, mês, ano) mostram.
+	const range = new URLSearchParams(muralRange());
+	if (!wholeCity) range.set('area', slug);
 	const [areas, events, places, streets] = await Promise.all([
 		get<AreaListItem[]>('/api/portal/areas'),
-		get<CommunityEvent[]>(wholeCity ? '/api/portal/events' : `/api/portal/events?area=${area}`),
+		get<CommunityEvent[]>(`/api/portal/events?${range}`),
 		// Locais e ruas do formulário de evento: os da área (a cidade toda seria pesado demais).
 		wholeCity ? [] : get<Place[]>(`/api/portal/places?area=${area}`),
 		wholeCity ? [] : get<Street[]>(`/api/portal/streets?area=${area}`)

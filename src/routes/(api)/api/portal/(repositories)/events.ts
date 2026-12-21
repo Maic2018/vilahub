@@ -7,12 +7,21 @@ const EVENT_INCLUDE = {
 	place: { select: { id: true, name: true, areas: { select: { area: AREA }, take: 1 } } }
 } as const;
 
-// Evento da área: marcado nela ou num local que fica nela.
-export const findEvents = (areaId: string | null) =>
+export interface DateRange {
+	from?: Date;
+	to?: Date;
+}
+
+// Evento da área: marcado nela ou num local que fica nela. range/take: só um pedaço (mural, "próximos eventos").
+export const findEvents = (areaId: string | null, { from, to }: DateRange = {}, take?: number) =>
 	prisma.event.findMany({
-		where: areaId ? { OR: [{ areaId }, { place: { areas: { some: { areaId } } } }] } : {},
+		where: {
+			...(areaId ? { OR: [{ areaId }, { place: { areas: { some: { areaId } } } }] } : {}),
+			...(from || to ? { startsAt: { ...(from && { gte: from }), ...(to && { lte: to }) } } : {})
+		},
 		orderBy: { startsAt: 'asc' },
-		include: EVENT_INCLUDE
+		include: EVENT_INCLUDE,
+		take
 	});
 
 export const findEventsByIdPrefix = (prefix: string) =>

@@ -5,8 +5,13 @@ import { normalizeText } from './places.ts';
  * Temas de evento que viram filtro no mapa (🏃 Corrida, 🎄 Natal), deduzidos do título e da descrição.
  * shortcut: por palavras; se errar muito, vira um campo do evento preenchido na pesquisa.
  */
-export const EVENT_THEMES: Record<EventTheme, { label: string; emoji: string; color: string; title: RegExp; description: RegExp }> = {
+export const EVENT_THEMES: Record<
+	EventTheme,
+	/** slug: no link do mapa com o filtro marcado (/?filtro=corrida). */
+	{ slug: string; label: string; emoji: string; color: string; title: RegExp; description: RegExp }
+> = {
 	run: {
+		slug: 'corrida',
 		label: 'Corrida',
 		emoji: '🏃',
 		color: '#e11d48',
@@ -15,6 +20,7 @@ export const EVENT_THEMES: Record<EventTheme, { label: string; emoji: string; co
 		description: /\bcorrida de rua\b|\bprova de (corrida|5 ?km|10 ?km)\b/
 	},
 	christmas: {
+		slug: 'natal',
 		label: 'Natal',
 		emoji: '🎄',
 		color: '#15803d',
@@ -25,6 +31,13 @@ export const EVENT_THEMES: Record<EventTheme, { label: string; emoji: string; co
 };
 
 export const isEventTheme = (value: string): value is EventTheme => Object.hasOwn(EVENT_THEMES, value);
+
+/** "corrida" → 'run' (link /?filtro=corrida); outro texto = null. */
+export const findEventTheme = (slug: string | null | undefined): EventTheme | null =>
+	(Object.keys(EVENT_THEMES) as EventTheme[]).find((theme) => EVENT_THEMES[theme].slug === slug) ?? null;
+
+/** Mapa da cidade toda com o filtro do tema marcado. */
+export const eventThemeMapPath = (theme: EventTheme) => `/?filtro=${EVENT_THEMES[theme].slug}`;
 
 export function eventThemes(event: { title: string; description: string | null }): EventTheme[] {
 	const title = normalizeText(event.title);

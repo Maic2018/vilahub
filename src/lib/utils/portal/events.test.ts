@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { eventDateParts, formatEventDate, formatSuggestionEmail, hasHappened, isInPeriod, matchesEventSearch, validateEventInput } from './events.ts';
+import { eventDateParts, formatEventDate, muralRange, formatSuggestionEmail, hasHappened, isInPeriod, matchesEventSearch, validateEventInput } from './events.ts';
 
 const NOW = new Date('2026-12-14T15:00:00-03:00');
 
@@ -84,4 +84,12 @@ test('separa a data do evento em pedaços para o cartaz do mural, no fuso de BH'
 	assert.equal(eventDateParts('2026-12-14T22:30:00-03:00', NOW).time, '22h30');
 	assert.equal(eventDateParts('2026-12-14T22:30:00-03:00', NOW).today, true, '01:30 UTC do dia 15 ainda é dia 14 em BH');
 	assert.equal(eventDateParts('2026-12-20T00:00:00-03:00', NOW).time, null, 'meia-noite = horário não informado');
+});
+
+test('o mural carrega a semana e o ano de hoje, passando do ano na virada', () => {
+	assert.deepEqual(muralRange(NOW), { from: '2026-01-01', to: '2026-12-31' });
+	// Quarta, 30/12: a semana vai até sábado, 2/1.
+	assert.deepEqual(muralRange(new Date('2026-12-30T12:00:00-03:00')), { from: '2026-01-01', to: '2027-01-02' });
+	// Sexta, 1º/1/2027: a semana começou no domingo, 27/12.
+	assert.deepEqual(muralRange(new Date('2027-01-01T12:00:00-03:00')), { from: '2026-12-27', to: '2027-12-31' });
 });

@@ -3,11 +3,12 @@
 	import { fade } from 'svelte/transition';
 	import { afterNavigate, goto, replaceState } from '$app/navigation';
 	import { page } from '$app/state';
+	import type { AreaOutline } from '$lib/types/portal/areas';
 	import type { Place, PlaceDot, PlaceFilter } from '$lib/types/portal/places';
 	import type { Street } from '$lib/types/portal/streets';
 	import { AREA_KINDS, DEFAULT_AREA, WHOLE_CITY_NAME, WHOLE_CITY_SLUG, inArea } from '$lib/utils/portal/areas';
 	import { isOnStreet, matchesSearch, normalizeText } from '$lib/utils/portal/places';
-	import { EVENT_THEMES, isEventTheme } from '$lib/utils/portal/eventThemes';
+	import { EVENT_THEMES, findEventTheme, isEventTheme } from '$lib/utils/portal/eventThemes';
 	import { isChristmasSeason, moodFor } from '$lib/utils/portal/moods';
 	import { findPlaceType } from '$lib/utils/portal/placeTypes';
 	import { areaPath, muralPath } from '$lib/utils/portal/seo';
@@ -30,9 +31,9 @@
 	let street = $state('');
 	let selectedStreet = $state<Street | null>(null);
 	// Começa desmarcado: o mapa abre limpo, só com os contornos, até escolher uma categoria ou buscar.
-	// ?filtro=para-date (link das páginas por tipo): abre já com o filtro marcado.
+	// ?filtro=para-date ou ?filtro=corrida (links das páginas por tipo): abre já com o filtro marcado.
 	// ?lugar=id: abre na categoria do lugar, para o ponto dele aparecer.
-	let filter = $state<PlaceFilter>(findPlaceType(page.url.searchParams.get('filtro'))?.filter ?? (page.data.focusPlace as Place | null | undefined)?.category ?? 'none');
+	let filter = $state<PlaceFilter>(findPlaceType(page.url.searchParams.get('filtro'))?.filter ?? findEventTheme(page.url.searchParams.get('filtro')) ?? (page.data.focusPlace as Place | null | undefined)?.category ?? 'none');
 	let search = $state('');
 	let placePanel = $state<PlacePanelState | null>(null);
 	// Celular: ponto tocado (painel de baixo) e caixa do topo encolhida ao arrastar o mapa.
@@ -98,6 +99,25 @@
 		const url = new URL(page.url);
 		url.searchParams.delete('sugerir');
 		setTimeout(() => replaceState(url, {}));
+	});
+
+	// Cidade toda: contornos das áreas e bolinhas dos pontos, buscados no navegador (cache de 10 min a 1 h).
+	let outlines = $state.raw<AreaOutline[]>([]);
+	let cityDots = $state.raw<PlaceDot[]>([]);
+	$effect(() => {
+		if (!isWholeCity) return;
+		const controller = new AbortController();
+		async function load<T>(path: string, done: (value: T) => void) {
+			try {
+				const response = await fetch(path, { signal: controller.signal });
+				if (response.ok) done(await response.json());
+			} catch {
+				// Cancelado (saiu da cidade toda) ou sem conexão: o mapa fica sem essa camada.
+			}
+		}
+		load<AreaOutline[]>('/api/portal/areas?outlines=1', (value) => (outlines = value));
+		load<PlaceDot[]>('/api/portal/places?dots=1', (value) => (cityDots = value));
+		return () => controller.abort();
 	});
 
 	let mapView = $state<MapView | null>(null);
@@ -171,11 +191,11 @@
 	// Cidade toda com o mapa afastado: todos os pontos como bolinhas (respeitando o filtro de categoria).
 	const showDots = $derived(isWholeCity && !zoomedIn && !citySearch && !focusedStreet);
 	const dots = $derived<PlaceDot[]>(
-		showDots ? data.dots.filter(([, , category, occasions = []]) => matchesPlaceFilter({ category, occasions }, filter)) : []
+		showDots ? cityDots.filter(([, , category, occasions = []]) => matchesPlaceFilter({ category, occasions }, filter)) : []
 	);
 	const categoryCounts = $derived(
 		showDots
-			? data.dots.map(([, , category, occasions = []]) => ({ category, occasions }))
+			? cityDots.map(([, , category, occasions = []]) => ({ category, occasions }))
 			: matchingPlaces.map((place) => ({ category: place.category, occasions: placeOccasions(place) }))
 	);
 	// "lugar pra date", "rolê": sugere a ocasião (a busca por nome continua valendo).
@@ -190,7 +210,7 @@
 		[box.north, box.east]
 	];
 	const cityFrame = $derived.by((): [number, number][] => {
-		const points = data.outlines.flatMap((outline) => outline.rings.flat());
+		const points = outlines.flatMap((outline) => outline.rings.flat());
 		if (!points.length) return [];
 		const latitudes = points.map(([latitude]) => latitude);
 		const longitudes = points.map(([, longitude]) => longitude);
@@ -283,7 +303,7 @@
 <div class="flex h-dvh w-full flex-col">
 <div class="relative min-h-0 w-full flex-1">
 	<PlacesMap
-		areas={isWholeCity ? data.outlines : area ? [area] : []}
+		areas={isWholeCity ? outlines : area ? [area] : []}
 		onareaclick={isWholeCity ? (slug) => chooseArea(slug, 'map_outline') : undefined}
 		{visiblePlaces}
 		{visibleEvents}

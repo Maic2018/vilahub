@@ -1,3 +1,4 @@
+import { memo } from '$lib/server/memo';
 import { error } from '@sveltejs/kit';
 import type { Place as PlaceRow } from '@prisma/client';
 import {
@@ -59,8 +60,10 @@ export const listPortalPlaces = async () => toPlaces(await findAllPlaces());
 // 5 casas decimais (~1 m) bastam para uma bolinha no mapa e deixam a resposta bem menor.
 const round = (value: number) => Math.round(value * 1e5) / 1e5;
 
-/** Todos os pontos da cidade, só posição e categoria (~200 KB), para as bolinhas de "Toda BH". */
-export const listPlaceDots = async (): Promise<PlaceDot[]> =>
+/** Todos os pontos da cidade, só posição e categoria (~200 KB), para as bolinhas de "Toda BH". Guardado em memória. */
+export const listPlaceDots = (): Promise<PlaceDot[]> => memo('place-dots', loadPlaceDots);
+
+const loadPlaceDots = async (): Promise<PlaceDot[]> =>
 	(await findPlaceDots())
 		.filter((dot): dot is typeof dot & { category: Category } => isKnownCategory(dot.category))
 		.map((dot): PlaceDot => {

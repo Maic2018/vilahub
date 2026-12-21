@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { eventThemes } from './eventThemes.ts';
+import { eventThemeMapPath, eventThemes, findEventTheme } from './eventThemes.ts';
 
 const themes = (title: string, description: string | null = null) => eventThemes({ title, description });
 
@@ -19,4 +19,11 @@ test('Natal pelo título ou por frase forte da descrição', () => {
 	assert.deepEqual(themes('Exposição Elogio ao amor', 'Em cartaz até o Natal.'), []);
 	assert.deepEqual(themes('Réveillon 2027'), []);
 	assert.deepEqual(themes('Corrida do Bob Esponja • Especial de Natal'), ['run', 'christmas'], 'pode ter os dois');
+});
+
+test('link do mapa com o filtro do tema', () => {
+	assert.equal(findEventTheme('corrida'), 'run');
+	assert.equal(findEventTheme('natal'), 'christmas');
+	assert.equal(findEventTheme('para-date'), null);
+	assert.equal(eventThemeMapPath('christmas'), '/?filtro=natal');
 });

@@ -33,6 +33,19 @@ function weekRange(now: Date) {
 	return { start: isoDay(sunday), end: isoDay(saturday) };
 }
 
+/**
+ * Dias (AAAA-MM-DD, em BH) que as abas do mural podem mostrar: a semana e o ano de hoje. Na virada do ano a
+ * semana passa para o ano vizinho. O mural só carrega isso (antes trazia todos os eventos, inclusive os do ano
+ * seguinte, que nenhuma aba mostrava).
+ */
+export function muralRange(now = new Date()) {
+	const week = weekRange(now);
+	const year = dateKey(now).slice(0, 4);
+	const first = `${year}-01-01`;
+	const last = `${year}-12-31`;
+	return { from: week.start < first ? week.start : first, to: week.end > last ? week.end : last };
+}
+
 export function isInPeriod(startsAt: string, period: EventPeriod, now = new Date()) {
 	const eventKey = dateKey(new Date(startsAt));
 	if (period === 'week') {

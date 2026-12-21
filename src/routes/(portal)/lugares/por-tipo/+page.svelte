@@ -1,4 +1,6 @@
 <script lang="ts">
+	import type { EventTheme } from '$lib/types/portal/places';
+	import { EVENT_THEMES, eventThemeMapPath } from '$lib/utils/portal/eventThemes';
 	import { moodFor } from '$lib/utils/portal/moods';
 	import { PLACE_TYPES, placeTypePath } from '$lib/utils/portal/placeTypes';
 	import type { PageProps } from './$types';
@@ -11,6 +13,8 @@
 	const withPlaces = $derived(PLACE_TYPES.filter((type) => data.counts[type.slug] > 0));
 	const occasions = $derived(withPlaces.filter((type) => type.occasion));
 	const categories = $derived(withPlaces.filter((type) => !type.occasion));
+	// Corrida e Natal são eventos (não lugares): o cartão abre o mapa com os alfinetes do tema.
+	const eventThemes = $derived((Object.keys(EVENT_THEMES) as EventTheme[]).filter((theme) => data.eventCounts[theme] > 0));
 </script>
 
 <PageMeta
@@ -52,6 +56,30 @@
 			{/each}
 		</ul>
 	</section>
+
+	{#if eventThemes.length}
+		<section class="space-y-3">
+			<h2 class="font-semibold text-gray-900">Eventos no mapa</h2>
+			<ul class="grid gap-3 sm:grid-cols-3">
+				{#each eventThemes as theme (theme)}
+					{@const mood = moodFor(theme)}
+					<li>
+						<a
+							href={eventThemeMapPath(theme)}
+							style:background={mood?.card}
+							class="flex items-center gap-3 rounded-2xl p-4 shadow-sm ring-1 ring-gray-900/5 transition-transform hover:-translate-y-0.5 sm:flex-col sm:items-start"
+						>
+							<span aria-hidden="true" class="text-4xl leading-none">{EVENT_THEMES[theme].emoji}</span>
+							<span>
+								<span class="block font-bold" style:color={mood?.accent}>{EVENT_THEMES[theme].label}</span>
+								<span class="text-sm text-gray-500">{data.eventCounts[theme]} {data.eventCounts[theme] === 1 ? 'evento' : 'eventos'}</span>
+							</span>
+						</a>
+					</li>
+				{/each}
+			</ul>
+		</section>
+	{/if}
 
 	<section class="space-y-3">
 		<h2 class="font-semibold text-gray-900">Por categoria</h2>
