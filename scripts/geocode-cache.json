@@ -86,6 +86,10 @@
 		-19.9241341,
 		-43.9214529
 	],
+	"Av. Carandaí, 331 - Funcionários, Belo Horizonte": [
+		-19.9289454,
+		-43.92549
+	],
 	"Av. do Contorno, 3239, Belo Horizonte": [
 		-19.9178346,
 		-43.9498269
@@ -400,6 +404,10 @@
 		-19.8468492,
 		-44.0102276
 	],
+	"Avenida Heráclito Mourão de Miranda, 1830, Belo Horizonte": [
+		-19.8895205,
+		-44.0071668
+	],
 	"Avenida Heráclito Mourão de Miranda, 1830, Castelo, Belo Horizonte": [
 		-19.8765963,
 		-44.0038809
@@ -596,6 +604,7 @@
 	"Bar e Museu Clube da Esquina – Rua Paraisópolis, 738, Santa Tereza, Belo Horizonte": null,
 	"Bar e Museu Clube da Esquina, Rua Paraisópolis, 738, Santa Tereza, Belo Horizonte": null,
 	"Bar e Restaurante, Rua Ilacir Pereira Lima, 55, Silveira, Belo Horizonte": null,
+	"Bar Purarmonia, Avenida Heráclito Mourão de Miranda, 1830, Belo Horizonte": null,
 	"BAR PURARMONIA, Avenida Heráclito Mourão de Miranda, 1830, Castelo, Belo Horizonte": null,
 	"Barracão Nossa Roda – Avenida Cristiano Machado, 9.223, Belo Horizonte": null,
 	"Barracão Nossa Roda, Avenida Cristiano Machado, 9223, Vila Suzana, Belo Horizonte": null,
@@ -935,6 +944,10 @@
 		-19.9048702,
 		-43.9453042
 	],
+	"Mercado de Origem, Rua Adriano Chaves e Matos, 447, Belo Horizonte": [
+		-19.9906015,
+		-43.9581457
+	],
 	"Mercado de Origem, Rua Adriano Chaves e Matos, 447, Olhos d’Água, Belo Horizonte": [
 		-19.9906015,
 		-43.9581457
@@ -968,7 +981,9 @@
 	"Minha Igreja na Cidade, Av. Portugal, 4780, Belo Horizonte": null,
 	"Miniusina, CRCP Lagoa do Nado, Rua Ministro Hermenegildo de Barros, 904 – Itapoã, Belo Horizonte": null,
 	"Mira! Centro Cultural, R. Rio de Janeiro, 600, Belo Horizonte": null,
+	"Mira! Centro Cultural, Rua Rio de Janeiro, 600, Belo Horizonte": null,
 	"Mira!, Rua Rio de Janeiro, 600, Centro, Belo Horizonte": null,
+	"Mirante Happiness, Rua Flôr de Lã, 150 - Jardim Montanhês, Belo Horizonte": null,
 	"Mirante Happiness, Rua Flor de Lã, 150, Belo Horizonte": null,
 	"Míriam Maia Casa de festas 1, Avenida Otacílio Negrão de Lima, 3500, Pampulha, Belo Horizonte": null,
 	"Mister Rock, Av. Teresa Cristina, 295 - Prado, Belo Horizonte": null,
@@ -1127,6 +1142,7 @@
 		-43.9462266
 	],
 	"Praça Diogo de Vasconcelos, s/nº, Belo Horizonte": null,
+	"Praça do Ciclista, Av. Carandaí, 331 - Funcionários, Belo Horizonte": null,
 	"Praça do Ciclista, Avenida Carandaí, 331, Funcionários, Belo Horizonte": null,
 	"Praça do Santuário São Paulo da Cruz, Barreiro de Baixo, Belo Horizonte": null,
 	"Praça do Sol, CRCP Lagoa do Nado, Rua Ministro Hermenegildo de Barros, 904 – Itapoã, Belo Horizonte": null,
@@ -1136,6 +1152,7 @@
 		-43.9176737
 	],
 	"Praça Engenheiro Iron Marra, Belo Horizonte": null,
+	"Praça Geralda Damatta Pimentel, Rua Versília, s/n - Pampulha, Belo Horizonte": null,
 	"Praça Geralda Damatta Pimentel, Rua Versília, s/n, Belo Horizonte": null,
 	"Praça JK, Avenida dos Bandeirantes, Sion, Belo Horizonte": null,
 	"Praça Jorge da Silveira, Rua Marcos Donato de Lima, 420 - Ribeiro de Abreu, Belo Horizonte": null,
@@ -1189,6 +1206,7 @@
 		-19.9209422,
 		-43.9391196
 	],
+	"Rancho Bill, Rua Sindicalista Lúcio Guterres, 20, Belo Horizonte": null,
 	"Rancho Bill, Rua Sindicalista Lúcio Guterres, 20, Chácaras Reunidas Santa Terezinha, Belo Horizonte": null,
 	"Realitus Medical Hub, Rua Helena Antipoff, 710, São Bento, Belo Horizonte": null,
 	"Recanto Buri, Av. Professor Mário Werneck, 515 - Buritis, Belo Horizonte": null,
@@ -1333,6 +1351,10 @@
 	"Rua da Bahia, 1149, Centro, Belo Horizonte": [
 		-19.9249782,
 		-43.9373139
+	],
+	"Rua da Bahia, 1341, Belo Horizonte": [
+		-19.9164696,
+		-43.9351367
 	],
 	"Rua da Bahia, 1341, Centro, Belo Horizonte": [
 		-19.9221921,
@@ -1479,6 +1501,10 @@
 	"Rua Felipe dos Santos, 68, Lourdes, Belo Horizonte": [
 		-19.9342519,
 		-43.946334
+	],
+	"Rua Flôr de Lã, 150 - Jardim Montanhês, Belo Horizonte": [
+		-19.9004257,
+		-43.9850532
 	],
 	"Rua Flor de Lã, 150, Belo Horizonte": [
 		-19.9004257,
@@ -1769,7 +1795,15 @@
 		-43.9374987
 	],
 	"Rua Rio de Janeiro, 471, 471, 5° andar, Centro, Belo Horizonte": null,
+	"Rua Rio de Janeiro, 471, Belo Horizonte": [
+		-19.9296863,
+		-43.9415527
+	],
 	"Rua Rio de Janeiro, 471, Centro, Belo Horizonte": [
+		-19.914944,
+		-43.9374987
+	],
+	"Rua Rio de Janeiro, 600, Belo Horizonte": [
 		-19.914944,
 		-43.9374987
 	],
@@ -1848,6 +1882,7 @@
 		-19.9129453,
 		-43.9106968
 	],
+	"Rua Sindicalista Lúcio Guterres, 20, Belo Horizonte": null,
 	"Rua Sindicalista Lúcio Guterres, 20, Chácaras Reunidas Santa Terezinha, Belo Horizonte": null,
 	"Rua Tenente Brito Melo, 1.090, Barro Preto, Belo Horizonte": [
 		-19.9184312,
@@ -1863,6 +1898,10 @@
 		-43.942407
 	],
 	"Rua Ulhôa Cintra, 50, AUDITÓRIO, Santa Efigênia, Belo Horizonte": null,
+	"Rua Versília, s/n - Pampulha, Belo Horizonte": [
+		-19.8619705,
+		-43.9822522
+	],
 	"Rua Versília, s/n, Belo Horizonte": [
 		-19.8609248,
 		-43.9819907
@@ -1979,6 +2018,7 @@
 	"Teatro Colégio Sagrado Coração de Jesus, Rua Professor Moraes, 363, Belo Horizonte": null,
 	"Teatro da Assembleia, Rua Rodrigues Caldas, 30, Belo Horizonte": null,
 	"Teatro da Biblioteca, Praça da Liberdade, 21, Funcionários, Belo Horizonte": null,
+	"Teatro da Cidade, Rua da Bahia, 1341, Belo Horizonte": null,
 	"Teatro da Cidade, Rua da Bahia, 1341, Centro, Belo Horizonte": null,
 	"Teatro de Câmara do Cine Theatro Brasil Vallourec, Avenida Amazonas, 315, Belo Horizonte": null,
 	"Teatro de Câmara Vallourec, Cine Theatro Brasil, Avenida Amazonas, 315, Belo Horizonte": null,
@@ -2044,6 +2084,7 @@
 	],
 	"Terminal Rodoviário Governador Israel Pinheiro, Praça Rio Branco, Centro, Belo Horizonte": null,
 	"Terraço Acaiaca, 25º andar do Edifício Acaiaca, Avenida Afonso Pena, 867, Belo Horizonte": null,
+	"Terraço Niê, Rua Rio de Janeiro, 471, Belo Horizonte": null,
 	"Terraço Niê, Rua Rio de Janeiro, 471, Centro, Belo Horizonte": null,
 	"The Mexican Gastropub, Avenida Silviano Brandão, 1891, Belo Horizonte": null,
 	"THE MEXICAN Gastropub, Avenida Silviano Brandão, 1891, Sagrada Família, Belo Horizonte": null,
