@@ -8,6 +8,7 @@
 	import type { Street } from '$lib/types/portal/streets';
 	import { AREA_KINDS, DEFAULT_AREA, WHOLE_CITY_NAME, WHOLE_CITY_SLUG, inArea } from '$lib/utils/portal/areas';
 	import { isOnStreet, matchesSearch, normalizeText } from '$lib/utils/portal/places';
+	import { isInsideRings } from '$lib/utils/portal/geo';
 	import { EVENT_THEMES, findEventTheme, isEventTheme } from '$lib/utils/portal/eventThemes';
 	import { isChristmasSeason, moodFor } from '$lib/utils/portal/moods';
 	import { findPlaceType } from '$lib/utils/portal/placeTypes';
@@ -119,6 +120,17 @@
 		load<PlaceDot[]>('/api/portal/places?dots=1', (value) => (cityDots = value));
 		return () => controller.abort();
 	});
+
+	// Agenda de eventos do topo: a da área aberta; na cidade toda, a da área onde a pessoa está (se liberou a localização).
+	let userPoint = $state<[number, number] | null>(null);
+	const userArea = $derived(userPoint ? outlines.find((outline) => isInsideRings(userPoint!, outline.rings)) : undefined);
+	const agenda = $derived(
+		!isWholeCity
+			? { slug: data.slug, label: inArea(areaName), nearby: false }
+			: userArea
+				? { slug: userArea.slug, label: inArea(userArea.name), nearby: true }
+				: { slug: WHOLE_CITY_SLUG, label: 'em BH', nearby: false }
+	);
 
 	let mapView = $state<MapView | null>(null);
 	let viewPlaces = $state<Place[]>([]);
@@ -319,6 +331,7 @@
 			if (place) compact = true;
 		}}
 		ondragstart={() => (compact = true)}
+		onuserlocated={(point) => (userPoint = point)}
 		focusPlace={data.focusPlace}
 		pickedPoint={placePanel?.mode === 'new' ? (placePanel.location ?? null) : null}
 		onpickpoint={(location, method) => {
@@ -359,15 +372,16 @@
 					<div class={['sm:mt-2', !compact && 'mt-1']}>
 						<AreaPicker areas={data.areas} value={data.slug} onchoose={chooseArea} buttonClass="text-2xl sm:text-4xl" />
 					</div>
-					<p class={['mt-1 text-sm text-gray-500', compact && 'max-sm:hidden']}>
+					<!-- No celular, na cidade toda, a frase sai (o botão da agenda já diz que é de eventos) e a linha só aparece com o "voltar para". -->
+					<p class={['mt-1 text-sm text-gray-500', (compact || (isWholeCity && !lastArea)) && 'max-sm:hidden']}>
 						{#if area}
 							<span class="font-semibold" style:color={AREA_KINDS[area.kind].color}>{AREA_KINDS[area.kind].label}</span>
 							{area.regional ? `na ${area.regional.startsWith('Regional') ? area.regional : `Regional ${area.regional}`}` : 'em Belo Horizonte'}
 						{:else}
-							Belo Horizonte, MG
+							<span class="font-medium text-gray-700 max-sm:hidden">Eventos e lugares perto de você</span>
 						{/if}
 						{#if !isWholeCity || lastArea}
-							<span aria-hidden="true">—</span>
+							<span aria-hidden="true" class={[isWholeCity && 'max-sm:hidden']}>—</span>
 							<a
 								href={isWholeCity && lastArea ? `/?area=${lastArea.slug}` : '/'}
 								class="font-medium text-indigo-600 hover:underline"
@@ -385,7 +399,7 @@
 						aria-label="Mural de eventos"
 						class="rounded-full border border-gray-200 bg-white px-3 py-1.5 text-sm font-semibold text-gray-700 hover:bg-gray-100"
 					>
-						📅<span class="hidden sm:inline"> Mural</span>
+						📅<span class="hidden sm:inline"> Eventos</span>
 					</a>
 					<button
 						type="button"
@@ -397,6 +411,19 @@
 					</button>
 				</div>
 			</div>
+
+			<!-- Fora da coluna do nome: com a largura toda da caixa, o texto não é cortado ao lado dos botões. -->
+			<a
+				href={muralPath(agenda.slug)}
+				onclick={() => track('map_agenda_clicked', { area: data.slug, agenda: agenda.slug, nearby: agenda.nearby })}
+				class={['mt-2 inline-flex max-w-full items-center gap-1.5 rounded-full bg-indigo-50 px-3 py-1 text-sm font-semibold text-indigo-700 hover:bg-indigo-100', compact && 'max-sm:hidden']}
+			>
+				<span aria-hidden="true">📅</span>
+				<!-- Celular: texto curto e fixo, que cabe numa linha (o link continua indo para a agenda da área ou de onde a pessoa está). -->
+				<span class="sm:hidden">Eventos na sua região</span>
+				<span class="truncate max-sm:hidden">Agenda de eventos {agenda.label}{agenda.nearby ? ', perto de você' : ''}</span>
+				<span aria-hidden="true">→</span>
+			</a>
 
 			<div class="mt-2 flex gap-2 sm:mt-3">
 				<input

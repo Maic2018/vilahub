@@ -48,11 +48,13 @@
 		onplaceselect?: (place: Place | null) => void;
 		/** A pessoa arrastou o mapa (o celular encolhe a caixa do topo). */
 		ondragstart?: () => void;
+		/** A pessoa liberou a localização (ao abrir o mapa ou no botão "Onde estou"). */
+		onuserlocated?: (point: [number, number]) => void;
 		/** Lugar vindo do link da página dele: o mapa chega nele e já o deixa selecionado. */
 		focusPlace?: Place | null;
 	}
 
-	let { areas, onareaclick, visiblePlaces, visibleEvents = [], eventTheme = null, dots = [], frame, home, topPadding, onsuggestedit, pickedPoint, onpickpoint, onviewchange, onplaceselect, ondragstart, focusPlace = null }: Props = $props();
+	let { areas, onareaclick, visiblePlaces, visibleEvents = [], eventTheme = null, dots = [], frame, home, topPadding, onsuggestedit, pickedPoint, onpickpoint, onviewchange, onplaceselect, ondragstart, onuserlocated, focusPlace = null }: Props = $props();
 
 	const FALLBACK_ZOOM = 16;
 	const MAX_FIT_ZOOM = 17;
@@ -440,6 +442,7 @@
 				const showUser = () => !isDestroyed() && showUserDot(L, leafletMap, position);
 				const near = position.distanceTo(L.latLng(home.center)) <= home.radiusMeters;
 				track('map_user_located', { near_area: near });
+				onuserlocated?.([coords.latitude, coords.longitude]);
 
 				// Longe da área: centralizar na pessoa mostraria um mapa sem nada da área escolhida.
 				if (!near) {
@@ -476,6 +479,7 @@
 						({ coords }) => {
 							button.classList.remove('is-busy');
 							track('map_locate_clicked', { result: 'success' });
+							onuserlocated?.([coords.latitude, coords.longitude]);
 							const position = L.latLng(coords.latitude, coords.longitude);
 							leafletMap.once('moveend', () => showUserDot(L, leafletMap, position));
 							focus(leafletMap, position, Math.max(leafletMap.getZoom(), userZoom(leafletMap)));

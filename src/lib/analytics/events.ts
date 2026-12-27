@@ -53,6 +53,7 @@ export interface AnalyticsEvents {
 	// --- Eventos (mural) ---
 	mural_period_changed: { period: EventPeriod; area: string };
 	/** "Mostrar mais" no fim da lista do mural (40 em 40). */
+	map_agenda_clicked: { area: string; agenda: string; nearby: boolean };
 	mural_show_more_clicked: { shown: number; total: number; period: EventPeriod; area: string };
 	mural_searched: { query: string; results_count: number; area: string };
 	event_calendar_clicked: { event_id: string; event_title: string; surface: Surface };
