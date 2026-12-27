@@ -13,7 +13,7 @@
 	import PageMeta from '../../(components)/PageMeta.svelte';
 	import EventForm from '../(components)/EventForm.svelte';
 	import ShareButton from '../../(components)/ShareButton.svelte';
-	import { eventShareText } from '$lib/utils/portal/share';
+	import { eventShareText, shareLink } from '$lib/utils/portal/share';
 	import { untrack } from 'svelte';
 	import { track, trackAttributes } from '$lib/analytics/posthog';
 
@@ -177,7 +177,7 @@
 							<ShareButton
 								title={event.title}
 								content={{ type: 'event', id: event.id }}
-								text={eventShareText(event, page.url.origin + eventPath(event))}
+								text={eventShareText(event, shareLink(page.url.origin + eventPath(event), 'event'))}
 								class="rounded-full border border-gray-300 bg-white px-3 py-1.5 text-xs font-bold text-gray-700 hover:bg-gray-100"
 							/>
 						</div>

@@ -8,7 +8,7 @@
 	import BrandMark from '../../(components)/BrandMark.svelte';
 	import PageMeta from '../../(components)/PageMeta.svelte';
 	import ShareButton from '../../(components)/ShareButton.svelte';
-	import { eventShareText } from '$lib/utils/portal/share';
+	import { eventShareText, shareLink } from '$lib/utils/portal/share';
 	import { trackAttributes } from '$lib/analytics/posthog';
 
 	let { data }: PageProps = $props();
@@ -98,7 +98,7 @@
 					<ShareButton
 						title={event.title}
 						content={{ type: 'event', id: event.id }}
-						text={eventShareText(event, url)}
+						text={eventShareText(event, shareLink(url, 'event'))}
 						class="rounded-full bg-magenta px-4 py-2 font-semibold text-white hover:brightness-110"
 					/>
 				{/if}

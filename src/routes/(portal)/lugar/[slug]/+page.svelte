@@ -9,7 +9,7 @@
 	import PlaceLinks from '../../(components)/PlaceLinks.svelte';
 	import ShareButton from '../../(components)/ShareButton.svelte';
 	import MiniMap from '../../(components)/MiniMap.svelte';
-	import { placeShareText } from '$lib/utils/portal/share';
+	import { placeShareText, shareLink } from '$lib/utils/portal/share';
 	import { trackAttributes } from '$lib/analytics/posthog';
 
 	let { data }: PageProps = $props();
@@ -67,7 +67,7 @@
 			<ShareButton
 				title={place.name}
 				content={{ type: 'place', id: place.id }}
-				text={placeShareText(place, page.url.origin + placePath(place))}
+				text={placeShareText(place, shareLink(page.url.origin + placePath(place), 'place'))}
 				class="rounded-full bg-magenta px-4 py-2 text-white hover:brightness-110"
 			/>
 		</div>

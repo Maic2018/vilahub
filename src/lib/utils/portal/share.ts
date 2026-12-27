@@ -3,6 +3,19 @@ import type { Place } from '$lib/types/portal/places';
 import { eventLongDate } from './events.ts';
 import { CATEGORIES } from './places.ts';
 
+/**
+ * Link do botão Compartilhar com UTM: quem abre pelo WhatsApp chega sem "de onde veio" (o app não passa
+ * referrer), e assim o PostHog sabe que a visita veio de um compartilhamento e de quê (lugar ou evento).
+ * A página tem link canônico, então o Google ignora os parâmetros.
+ */
+export function shareLink(url: string, content: 'place' | 'event') {
+	const link = new URL(url);
+	link.searchParams.set('utm_source', 'compartilhar');
+	link.searchParams.set('utm_medium', 'social');
+	link.searchParams.set('utm_content', content === 'place' ? 'lugar' : 'evento');
+	return link.toString();
+}
+
 const SUMMARY_MAX_LENGTH = 200;
 const TYPE_MAX_LENGTH = 40;
 

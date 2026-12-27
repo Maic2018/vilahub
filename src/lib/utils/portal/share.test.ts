@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { eventShareText, placeShareText, whatsappShareUrl } from './share.ts';
+import { eventShareText, placeShareText, whatsappShareUrl, shareLink } from './share.ts';
 
 const EVENT = {
 	title: 'Visita do Papai Noel ao Mercado Central',
@@ -63,4 +63,12 @@ test('mensagem do lugar: nome em negrito, categoria, endereço, telefone e link'
 	assert.match(typed, /^📍 \*Amadeus\*\n🍽️ Restaurante\n/, 'descrição que é só o tipo vira a linha da categoria');
 	assert.doesNotMatch(typed, /\n\nRestaurante\n/);
 	assert.match(placeShareText({ ...place, description: 'Massas frescas. Aberto aos domingos.' }, link), /\n\nMassas frescas\. Aberto aos domingos\.\n/);
+});
+
+test('link compartilhado leva UTM de compartilhamento', () => {
+	assert.equal(
+		shareLink('https://www.mundalera.com.br/lugar/amadeus-1a2b3c4d', 'place'),
+		'https://www.mundalera.com.br/lugar/amadeus-1a2b3c4d?utm_source=compartilhar&utm_medium=social&utm_content=lugar'
+	);
+	assert.match(shareLink('https://www.mundalera.com.br/evento/x?a=1', 'event'), /\?a=1&utm_source=compartilhar&utm_medium=social&utm_content=evento$/);
 });

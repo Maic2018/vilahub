@@ -1,5 +1,6 @@
 // PostHog: comportamento de quem usa o app (páginas, cliques, buscas, sugestões).
-// Sem PUBLIC_POSTHOG_KEY (desenvolvimento, ou antes de configurar) nada é enviado: track() não faz nada.
+// Sem PUBLIC_POSTHOG_KEY, em desenvolvimento (npm run dev) ou no próprio computador (localhost, build local)
+// nada é enviado: track() não faz nada. Assim os testes não entram nas métricas do site.
 // Os eventos passam pelo próprio site (/ingest, ver hooks.server.ts) para bloqueador de anúncio não cortar.
 import { browser, dev } from '$app/environment';
 import { env } from '$env/dynamic/public';
@@ -13,7 +14,12 @@ let loading: Promise<PostHog | null> | null = null;
 // Eventos disparados antes da biblioteca carregar (ela é importada sob demanda, fora do pacote inicial).
 const queue: [string, Record<string, unknown>][] = [];
 
-export const analyticsEnabled = () => browser && Boolean(env.PUBLIC_POSTHOG_KEY);
+// Endereços de teste: o próprio computador e a rede local (celular testando no Wi-Fi de casa).
+const LOCAL_HOST = /^(localhost|127\.\d+\.\d+\.\d+|\[::1\]|0\.0\.0\.0|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+)$|\.local$/;
+
+export const isLocalHost = (hostname: string) => LOCAL_HOST.test(hostname);
+
+export const analyticsEnabled = () => browser && !dev && Boolean(env.PUBLIC_POSTHOG_KEY) && !isLocalHost(location.hostname);
 
 /** Carrega e inicia o PostHog uma vez só. Chamado pelo layout; track() também chama, por garantia. */
 export function initAnalytics(): Promise<PostHog | null> {
@@ -41,9 +47,9 @@ export function initAnalytics(): Promise<PostHog | null> {
 			persistence: 'localStorage',
 			// Sem login no app: as pessoas são anônimas, sem perfil.
 			person_profiles: 'identified_only',
-			// Corta o que não é comportamento no app (de onde veio, IP), antes de enviar.
+			// Corta o IP, o endereço completo de onde a pessoa veio e os ids de anúncio; ficam só o domínio de origem e as UTMs.
 			before_send: stripExtraData,
-			debug: dev
+			debug: false
 		});
 		// $geoip_disable: o PostHog não deduz cidade/país.
 		posthog.register({ app_installed: isInstalledApp(), $geoip_disable: true });
@@ -103,8 +109,10 @@ export function captureTaggedClick(target: EventTarget | null) {
 	capture(element.dataset.phEvent, properties);
 }
 
-// De onde a pessoa veio (Google, WhatsApp, outro site) e IP: não são comportamento dentro do app.
-const EXTRA_DATA = /^\$(initial_)?(referrer|referring_domain|ip)$|^\$(initial_)?(utm_|gclid|fbclid|msclkid)/;
+// Origem do tráfego sem dado pessoal: fica só o domínio de onde a pessoa veio ($referring_domain: google.com,
+// instagram.com...) e as UTMs dos links (utm_source=compartilhar nos links do botão Compartilhar).
+// Sai: IP, o endereço completo da página de origem (pode ter busca ou dado da pessoa) e ids de clique de anúncio.
+const EXTRA_DATA = /^\$(initial_)?(referrer|ip)$|^\$?(initial_)?(gclid|fbclid|msclkid|gbraid|wbraid|ttclid|twclid|li_fat_id)$/;
 
 function stripExtraData<T extends { properties?: Record<string, unknown>; $set?: Record<string, unknown>; $set_once?: Record<string, unknown> } | null>(event: T): T {
 	if (!event) return event;
