@@ -135,10 +135,14 @@
 	>
 		<span
 			aria-hidden="true"
-			class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold text-white"
-			style:background={option.kind ? AREA_KINDS[option.kind].color : '#6b7280'}
+			class={[
+				'flex h-8 w-8 shrink-0 items-center justify-center rounded-full font-bold text-white',
+				option.kind ? 'text-sm' : 'bg-gradient-to-br from-indigo-500 to-magenta text-base'
+			]}
+			style:background={option.kind ? AREA_KINDS[option.kind].color : undefined}
 		>
-			{option.kind ? option.name.replace(/^(Vila|Aglomerado)\s+(d[aeo]s?\s+)?/i, '').charAt(0) : '🏙️'}
+			<!-- Cidade toda: o mapa (no fundo com as cores da marca); áreas: a inicial do nome. -->
+			{option.kind ? option.name.replace(/^(Vila|Aglomerado)\s+(d[aeo]s?\s+)?/i, '').charAt(0) : '🗺️'}
 		</span>
 		<span class="min-w-0 flex-1">
 			<span class="block truncate text-sm font-semibold text-gray-900">{option.name}</span>
@@ -176,12 +180,19 @@
 			buttonClass
 		]}
 	>
-		<span class="min-w-0">{label}</span>
+		<!-- Nome curto ("Toda BH") não quebra; os compridos quebram em linhas. -->
+		<span class={['min-w-0', label.length <= 12 && 'whitespace-nowrap']}>{label}</span>
+		<!-- Seta em destaque (círculo colorido; no computador, com "Trocar"): mostra que o nome abre a lista de áreas. -->
+		<span
+			aria-hidden="true"
+			class="flex shrink-0 items-center gap-1 rounded-full bg-indigo-50 p-1 font-sans text-sm font-semibold text-indigo-700 ring-1 ring-indigo-200 transition-colors group-hover:bg-indigo-100 sm:py-1 sm:pr-2.5 sm:pl-3"
+		>
+			<span class="max-sm:hidden">Trocar</span>
 		<svg
 			aria-hidden="true"
 			viewBox="0 0 20 20"
 			fill="currentColor"
-			class={['h-5 w-5 shrink-0 text-gray-400 transition-transform group-hover:text-gray-600', open && 'rotate-180']}
+			class={['h-5 w-5 shrink-0 transition-transform', open && 'rotate-180']}
 		>
 			<path
 				fill-rule="evenodd"
@@ -189,6 +200,7 @@
 				clip-rule="evenodd"
 			/>
 		</svg>
+		</span>
 	</button>
 
 	{#if open}

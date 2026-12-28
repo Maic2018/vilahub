@@ -41,15 +41,14 @@
 	let selectedPlace = $state<Place | null>(null);
 	let compact = $state(false);
 	// Dica a cada carga do mapa (celular): o dedo mostra que os filtros rolam para o lado e some em 3 s; o texto, em 10 s.
-	let fingerHint = $state(true);
-	let swipeHint = $state(true);
+	// Dica dos filtros a cada carga do mapa (nada vem marcado): dura 10 s ou até a pessoa
+	// tocar em algum filtro ou arrastar a fileira. Celular: o "Todos" brilha em neon e o dedo
+	// de Papai Noel arrasta a fileira (6 vezes). Computador: o dedo toca no "Todos".
+	let filterHint = $state(true);
+	const stopFilterHint = () => (filterHint = false);
 	$effect(() => {
-		const finger = setTimeout(() => (fingerHint = false), 3_000);
-		const text = setTimeout(() => (swipeHint = false), 10_000);
-		return () => {
-			clearTimeout(finger);
-			clearTimeout(text);
-		};
+		const timer = setTimeout(stopFilterHint, 10_000);
+		return () => clearTimeout(timer);
 	});
 	// Clima do filtro marcado (date, noite, crianças, categoria): cor e emojis da caixa do topo.
 	// Posições dos emojis: na borda direita e embaixo, longe do nome do bairro.
@@ -368,7 +367,11 @@
 			{/if}
 			<div class="flex items-start justify-between gap-3">
 				<div class="min-w-0 flex-1">
-					<div class={[compact && 'max-sm:hidden']}><BrandMark /></div>
+					<!-- Slogan ao lado da marca. -->
+					<div class={['flex flex-wrap items-center gap-x-1.5', compact && 'max-sm:hidden']}>
+						<BrandMark />
+						<span class="text-[11px] leading-tight font-medium text-gray-500 italic sm:text-sm">Sua região, seus eventos, seus lugares</span>
+					</div>
 					<div class={['sm:mt-2', !compact && 'mt-1']}>
 						<AreaPicker areas={data.areas} value={data.slug} onchoose={chooseArea} buttonClass="text-2xl sm:text-4xl" />
 					</div>
@@ -407,7 +410,7 @@
 						aria-label="Sugerir ponto"
 						class="rounded-full bg-magenta px-3 py-1.5 text-sm font-semibold text-white hover:brightness-110"
 					>
-						<span aria-hidden="true" class="font-bold">+</span> <span class="sm:hidden">Ponto</span><span class="hidden sm:inline">Sugerir ponto</span>
+						<span aria-hidden="true" class="font-bold">+</span> <span class="max-[380px]:hidden sm:hidden">Ponto</span><span class="hidden sm:inline">Sugerir ponto</span>
 					</button>
 				</div>
 			</div>
@@ -465,17 +468,30 @@
 				</button>
 			{/if}
 
-			<div class={['relative', compact && 'max-sm:hidden']}>
-				<CategoryFilter places={categoryCounts} events={data.mapEvents} bind:filter {mood} />
-				{#if fingerHint && !compact}
-					<span aria-hidden="true" class="swipe-finger pointer-events-none absolute right-8 -bottom-5 text-3xl select-none sm:hidden" out:fade={{ duration: 400 }}
-						>👆</span
-					>
+			<!-- Tocar ou arrastar a fileira encerra a dica (scroll não borbulha, por isso a captura). -->
+			<div class={['relative', compact && 'max-sm:hidden']} onpointerdowncapture={stopFilterHint} onscrollcapture={stopFilterHint}>
+				<CategoryFilter places={categoryCounts} events={data.mapEvents} bind:filter {mood} blinkAll={shownFilter === 'none' && filterHint} />
+				{#if shownFilter === 'none' && filterHint && !compact}
+					<span aria-hidden="true" class="swipe-finger pointer-events-none absolute right-8 -bottom-7 select-none sm:hidden" out:fade={{ duration: 300 }}>
+						{@render santaFinger()}
+					</span>
+					<span aria-hidden="true" class="tap-finger pointer-events-none absolute -bottom-7 left-14 select-none max-sm:hidden" out:fade={{ duration: 300 }}>
+						{@render santaFinger()}
+					</span>
 				{/if}
 			</div>
 
+			<!-- Dedo de Papai Noel: a mão com o punho de pelúcia branca e a manga vermelha. -->
+			{#snippet santaFinger()}
+				<span class="flex flex-col items-center">
+					<span class="text-3xl leading-none">👆</span>
+					<span class="-mt-1 h-2 w-6 rounded-full bg-white shadow-sm ring-1 ring-gray-200"></span>
+					<span class="h-2.5 w-5 rounded-b-md bg-red-600"></span>
+				</span>
+			{/snippet}
+
 			{#if visiblePlaces.length === 0 && visibleEvents.length === 0 && !suggestedOccasion}
-				{#if shownFilter === 'none' && swipeHint && !compact}
+				{#if shownFilter === 'none' && filterHint && !compact}
 					<p class="mt-2 text-sm text-gray-500 sm:hidden" out:fade={{ duration: 400 }}>
 						Arraste os filtros para o lado para ver mais categorias e toque em alguma para ver os pontos no mapa.
 					</p>
@@ -533,9 +549,9 @@
 </div>
 
 <style>
-	/* O dedo arrasta da direita para a esquerda, como quem rola a fileira de filtros. */
+	/* Celular: o dedo arrasta a fileira da direita para a esquerda, 6 vezes (~9,6 s). */
 	.swipe-finger {
-		animation: swipe-finger 1.5s ease-in-out infinite;
+		animation: swipe-finger 1.6s ease-in-out 6 both;
 		filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.25));
 	}
 
@@ -557,7 +573,27 @@
 		}
 	}
 
+	/* Dedo que toca no "Todos": sobe, aperta e volta. */
+	.tap-finger {
+		animation: tap-finger 1.4s ease-in-out infinite;
+		filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.25));
+	}
+
+	@keyframes tap-finger {
+		0%,
+		100% {
+			transform: translateY(6px) scale(1);
+		}
+		45% {
+			transform: translateY(-4px) scale(1);
+		}
+		55% {
+			transform: translateY(-4px) scale(0.85);
+		}
+	}
+
 	@media (prefers-reduced-motion: reduce) {
+		.tap-finger,
 		.swipe-finger {
 			animation: none;
 		}

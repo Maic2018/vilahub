@@ -14,12 +14,16 @@
 		mood?: Mood | null;
 		/** Temas dos eventos com alfinete (corrida, Natal): um item por evento, para contar. */
 		events?: { themes: EventTheme[] }[];
+		/** Celular, nada marcado: o "Todos" brilha (neon suave) enquanto durar a dica, para chamar o primeiro toque. */
+		blinkAll?: boolean;
 	}
 
-	let { places, filter = $bindable(), mood = null, events = [] }: Props = $props();
+	let { places, filter = $bindable(), mood = null, events = [], blinkAll = false }: Props = $props();
 
-	// Fechado mostra Todos, as ocasiões e os temas de evento; as categorias ficam no "+N filtros" para o cabeçalho não cobrir o mapa.
-	const COLLAPSED_COUNT = 1 + Object.keys(OCCASIONS).length + Object.keys(EVENT_THEMES).length;
+	// Fechado mostra só Todos, Para um date e Natal (os destaques); o resto fica no "+N filtros" para o cabeçalho não cobrir o mapa.
+	// No celular, que desliza para o lado, os destaques vêm primeiro e o resto vem em seguida.
+	const FEATURED: PlaceFilter[] = ['all', 'date', 'christmas'];
+	const featuredRank = (key: PlaceFilter) => (FEATURED.includes(key) ? FEATURED.indexOf(key) : FEATURED.length);
 	let expanded = $state(false);
 
 	const options = $derived(
@@ -40,18 +44,21 @@
 				label: `${CATEGORIES[category].emoji} ${CATEGORIES[category].label}`,
 				count: places.filter((place) => place.category === category).length
 			}))
-		].filter((option) => option.key === 'all' || option.key === filter || option.count > 0)
+		]
+			.filter((option) => option.key === 'all' || option.key === filter || option.count > 0)
+			.sort((a, b) => featuredRank(a.key) - featuredRank(b.key))
 	);
 	// No celular todos ficam numa faixa que desliza para o lado; no computador os extras esperam o "+N filtros".
-	const isExtra = (key: PlaceFilter, index: number) => !expanded && index >= COLLAPSED_COUNT && key !== filter;
-	const hiddenCount = $derived(options.filter((option, index) => isExtra(option.key, index)).length);
+	const isExtra = (key: PlaceFilter) => !expanded && !FEATURED.includes(key) && key !== filter;
+	const hiddenCount = $derived(options.filter((option) => isExtra(option.key)).length);
 </script>
 
+<!-- Celular: py-2 (com margens negativas) dá espaço para o brilho do "Todos" não ser cortado pela faixa que rola. -->
 <nav
-	class="-mx-3 mt-2 flex scrollbar-none gap-2 overflow-x-auto px-3 pb-0.5 fade-edges sm:mx-0 sm:mt-3 sm:flex-wrap sm:overflow-visible sm:px-0"
+	class="-mx-3 -mb-1.5 flex scrollbar-none gap-2 overflow-x-auto px-3 py-2 fade-edges sm:mx-0 sm:mt-3 sm:mb-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:py-0"
 	aria-label="Categorias"
 >
-	{#each options as option, index (option.key)}
+	{#each options as option (option.key)}
 		<button
 			type="button"
 			// Clicar no filtro já marcado desmarca tudo.
@@ -62,7 +69,8 @@
 			style:color={filter === option.key ? mood?.onAccent : undefined}
 			class={[
 				'shrink-0 rounded-full border px-3 py-1.5 text-sm font-medium whitespace-nowrap transition-colors',
-				isExtra(option.key, index) && 'sm:hidden',
+				isExtra(option.key) && 'sm:hidden',
+				blinkAll && option.key === 'all' && 'blink',
 				filter === option.key
 					? 'border-indigo-600 bg-indigo-600 text-white'
 					: 'border-gray-200 bg-white/80 text-gray-700 hover:bg-white'
@@ -86,3 +94,23 @@
 		</button>
 	{/if}
 </nav>
+
+<style>
+	/* Só no celular: brilho neon suave que acende e apaga devagar enquanto durar a dica. */
+	@media (max-width: 639px) and (prefers-reduced-motion: no-preference) {
+		.blink {
+			animation: neon 1.4s ease-in-out infinite;
+		}
+	}
+
+	@keyframes neon {
+		50% {
+			border-color: var(--color-indigo-400);
+			background-color: var(--color-indigo-50);
+			color: var(--color-indigo-700);
+			box-shadow:
+				0 0 6px 1px rgb(129 140 248 / 0.7),
+				0 0 16px 4px rgb(192 132 252 / 0.45);
+		}
+	}
+</style>
