@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Art from '$lib/illustrations/Art.svelte';
 	import PageMeta from '../(components)/PageMeta.svelte';
 </script>
 
@@ -46,8 +47,8 @@
 	</p>
 
 	<nav class="flex gap-4 text-sm font-medium">
-		<a href="/lugares" class="text-indigo-600 hover:underline">📋 Lugares</a>
-		<a href="/mural" class="text-indigo-600 hover:underline">📅 Mural de eventos</a>
-		<a href="/contato" class="text-indigo-600 hover:underline">💬 Fale conosco</a>
+		<a href="/lugares" class="text-indigo-600 hover:underline"><Art emoji="📋" /> Lugares</a>
+		<a href="/mural" class="text-indigo-600 hover:underline"><Art emoji="📅" /> Mural de eventos</a>
+		<a href="/contato" class="text-indigo-600 hover:underline"><Art emoji="💬" /> Fale conosco</a>
 	</nav>
 </main>

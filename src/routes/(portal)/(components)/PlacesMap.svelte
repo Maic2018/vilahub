@@ -5,11 +5,13 @@
 	import type { AreaOutline } from '$lib/types/portal/areas';
 	import type { MapEvent } from '$lib/types/portal/events';
 	import type { Category, EventTheme, MapPoint, Place, PlaceDot } from '$lib/types/portal/places';
+	import { artHtml } from '$lib/illustrations/art';
 	import { EVENT_THEMES } from '$lib/utils/portal/eventThemes';
 	import { formatEventDate } from '$lib/utils/portal/events';
 	import { AREA_KINDS } from '$lib/utils/portal/areas';
 	import { CATEGORIES, directionsLink, groupSameSpot, whatsappLink } from '$lib/utils/portal/places';
 	import { eventPath, placePath } from '$lib/utils/portal/seo';
+	import { eventShareText, shareLink, whatsappShareUrl } from '$lib/utils/portal/share';
 	import { track, trackAttributesHtml } from '$lib/analytics/posthog';
 
 	export interface MapView {
@@ -26,7 +28,7 @@
 		/** Com isso, os contornos ficam clicáveis (cidade toda: clicar abre a área). */
 		onareaclick?: (slug: string) => void;
 		visiblePlaces: Place[];
-		/** Filtro 🏃 Corrida / 🎄 Natal: alfinetes dos eventos (vários no mesmo lugar = um alfinete com o número). */
+		/** Filtro 🏃 Corrida / 🎄 Natal / 🥂 Réveillon: alfinetes dos eventos (vários no mesmo lugar = um alfinete com o número). */
 		visibleEvents?: MapEvent[];
 		/** Tema marcado: define o ícone e a cor dos alfinetes de evento. */
 		eventTheme?: EventTheme | null;
@@ -206,6 +208,15 @@
 		for (const marker of [...markersById.values(), ...stacksByKey.values()]) if (!keep.has(marker)) marker.remove();
 	});
 
+	// Balão de evento: o mapa anda para ele abrir inteiro abaixo da caixa do topo (que fica por cima do mapa).
+	// Um ponto só, alterado quando a caixa muda de altura: o Leaflet lê este mesmo objeto a cada balão aberto.
+	let eventPopupPadding: Leaflet.Point | null = null;
+	$effect(() => {
+		if (!leaflet) return;
+		eventPopupPadding ??= leaflet.point(12, 0);
+		eventPopupPadding.y = topPadding + 12;
+	});
+
 	// Eventos do tema: um alfinete por endereço, com a lista dos eventos dali no balão (em ordem de data).
 	$effect(() => {
 		if (!map || !leaflet || !eventTheme || !visibleEvents.length) return;
@@ -219,7 +230,12 @@
 					title: group.length === 1 ? group[0].title : `${group.length} eventos neste lugar`,
 					zIndexOffset: 500
 				})
-					.bindPopup(() => eventPopup(theme, group), { maxWidth: 300, maxHeight: 320 })
+					.bindPopup(() => eventPopup(theme, group), {
+						maxWidth: 300,
+						maxHeight: 320,
+						autoPanPaddingTopLeft: untrack(() => eventPopupPadding) ?? undefined,
+						autoPanPaddingBottomRight: L.point(12, 12)
+					})
 					.on('click', (event) => {
 						L.DomEvent.stopPropagation(event);
 						track('map_event_pin_opened', { theme, count: group.length, event_id: group[0].id, event_title: group[0].title });
@@ -237,7 +253,7 @@
 			.marker([pickedPoint.latitude, pickedPoint.longitude], {
 				icon: leaflet.divIcon({
 					className: '',
-					html: '<div class="text-4xl drop-shadow-md">📍</div>',
+					html: `<div class="drop-shadow-md">${artHtml('📍', 'block h-9 w-9')}</div>`,
 					iconSize: [36, 36],
 					iconAnchor: [11, 34]
 				}),
@@ -467,7 +483,7 @@
 				button.type = 'button';
 				button.title = 'Onde estou';
 				button.setAttribute('aria-label', 'Onde estou');
-				button.textContent = '📍';
+				button.innerHTML = artHtml('📍', 'mx-auto block h-5 w-5');
 				L.DomEvent.disableClickPropagation(button);
 				L.DomEvent.on(button, 'click', () => {
 					if (!navigator.geolocation) {
@@ -498,7 +514,31 @@
 		return new Control({ position: 'bottomright' });
 	}
 
+	// Celular: "Compartilhar" no balão do evento abre a tela de compartilhar do aparelho (sem ela, o WhatsApp).
+	async function shareEventFromPopup(button: HTMLElement) {
+		const event = visibleEvents.find((candidate) => candidate.id === button.dataset.shareEvent);
+		if (!event) return;
+		const text = eventShareText(
+			{ title: event.title, description: null, startsAt: event.startsAt, location: event.location, place: null, area: event.areaName ? { name: event.areaName } : null },
+			shareLink(location.origin + eventPath(event), 'event')
+		);
+		track('share_clicked', { content_type: 'event', content_id: event.id, title: event.title });
+		if (navigator.share) {
+			try {
+				await navigator.share({ title: event.title, text });
+				track('share_completed', { content_type: 'event', content_id: event.id, method: 'native' });
+				return;
+			} catch (error) {
+				if ((error as Error).name === 'AbortError') return;
+			}
+		}
+		track('share_completed', { content_type: 'event', content_id: event.id, method: 'whatsapp' });
+		window.open(whatsappShareUrl(text), '_blank', 'noopener');
+	}
+
 	function suggestEditFromPopup(event: MouseEvent) {
+		const share = (event.target as HTMLElement).closest<HTMLElement>('[data-share-event]');
+		if (share) return void shareEventFromPopup(share);
 		const button = (event.target as HTMLElement).closest<HTMLElement>('[data-suggest-edit]');
 		const place = button?.dataset.suggestEdit && placesById.get(button.dataset.suggestEdit);
 		if (!place) return;
@@ -510,7 +550,7 @@
 		const { color, emoji } = CATEGORIES[category];
 		return L.divIcon({
 			className: '',
-			html: `<div class="flex h-9 w-9 items-center justify-center rounded-full border-2 border-white text-lg shadow-md" style="background:${color}">${emoji}</div>`,
+			html: `<div class="flex h-9 w-9 items-center justify-center rounded-full border-[3px] bg-white shadow-md" style="border-color:${color}">${artHtml(emoji, 'h-6 w-6')}</div>`,
 			iconSize: [36, 36],
 			iconAnchor: [18, 18],
 			popupAnchor: [0, -18]
@@ -524,7 +564,7 @@
 		const { color, emoji } = same ? CATEGORIES[first.category] : { color: '#1e1240', emoji: '🏢' };
 		return L.divIcon({
 			className: '',
-			html: `<div class="relative flex h-10 w-10 items-center justify-center rounded-full border-2 border-white text-lg shadow-md ring-2 ring-white/60" style="background:${color}">${emoji}<span class="absolute -top-1.5 -right-1.5 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-white bg-magenta px-1 text-[11px] leading-none font-bold text-white">${group.length}</span></div>`,
+			html: `<div class="relative flex h-10 w-10 items-center justify-center rounded-full border-[3px] bg-white shadow-md ring-2 ring-white/60" style="border-color:${color}">${artHtml(emoji, 'h-6 w-6')}<span class="absolute -top-1.5 -right-1.5 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-white bg-magenta px-1 text-[11px] leading-none font-bold text-white">${group.length}</span></div>`,
 			iconSize: [40, 40],
 			iconAnchor: [20, 20]
 		});
@@ -538,7 +578,7 @@
 			: '';
 		return L.divIcon({
 			className: '',
-			html: `<div class="relative h-10 w-10"><div class="absolute inset-0 rotate-45 rounded-full rounded-br-none border-2 border-white shadow-lg" style="background:${color}"></div><div class="absolute inset-0 flex items-center justify-center text-xl">${emoji}</div>${badge}</div>`,
+			html: `<div class="relative h-10 w-10"><div class="absolute inset-0 rotate-45 rounded-full rounded-br-none border-2 border-white shadow-lg" style="background:${color}"></div><div class="absolute inset-1 flex items-center justify-center rounded-full bg-white">${artHtml(emoji, 'h-6 w-6')}</div>${badge}</div>`,
 			iconSize: [40, 40],
 			// A ponta da gota (embaixo, no meio) fica no endereço.
 			iconAnchor: [20, 48],
@@ -559,16 +599,17 @@
 				<li>
 					<a href="${escapeHtml(eventPath(event))}" class="font-semibold text-gray-900 hover:text-indigo-600 hover:underline">${escapeHtml(event.title)}</a>
 					<div class="text-xs text-gray-500">${escapeHtml(formatEventDate(event.startsAt))}</div>
+					<button type="button" data-share-event="${escapeHtml(event.id)}" class="mt-1 rounded-full border border-gray-300 bg-white px-2.5 py-1 text-xs font-bold text-gray-700 active:bg-gray-100 sm:hidden">${artHtml('📤')} Compartilhar</button>
 				</li>`
 			)
 			.join('');
 		const more = group.length > shown.length ? `<div class="text-xs text-gray-500">e mais ${group.length - shown.length} no mural</div>` : '';
 		return `
 			<div class="space-y-2 text-sm">
-				<div class="text-xs font-medium" style="color:${color}">${emoji} ${label}${group.length > 1 ? ` · ${group.length} eventos` : ''}</div>
+				<div class="text-xs font-medium" style="color:${color}">${artHtml(emoji)} ${label}${group.length > 1 ? ` · ${group.length} eventos` : ''}</div>
 				<ul class="space-y-2">${items}</ul>
 				${more}
-				${place ? `<div class="text-gray-500">📍 ${escapeHtml(place)}</div>` : ''}
+				${place ? `<div class="text-gray-500">${artHtml('📍')} ${escapeHtml(place)}</div>` : ''}
 				${approximate ? `<div class="text-xs text-amber-700">Local aproximado${areaName ? ` (${escapeHtml(areaName)})` : ''}: confira o endereço na página do evento.</div>` : ''}
 			</div>`;
 	}
@@ -584,7 +625,7 @@
 
 		return `
 			<div class="space-y-1 text-sm">
-				<div class="text-xs font-medium" style="color:${color}">${emoji} ${label}</div>
+				<div class="text-xs font-medium" style="color:${color}">${artHtml(emoji)} ${label}</div>
 				<div class="text-base font-semibold text-gray-900">${escapeHtml(place.name)}</div>
 				${place.description ? `<div class="text-gray-700">${escapeHtml(place.description)}</div>` : ''}
 				${place.address ? `<div class="text-gray-500">${escapeHtml(place.address)}</div>` : ''}

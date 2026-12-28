@@ -13,8 +13,11 @@ export type Category =
 /** Para que serve o lugar (date, noite...), deduzido do tipo do ponto: ver utils/portal/occasions. */
 export type Occasion = 'date' | 'night' | 'kids';
 
+/** Ocasião ou lugar bom para a virada do ano (mirante, orla, rooftop), que aparece no filtro 🥂 Réveillon. */
+export type PlaceTag = Occasion | 'newYear';
+
 /** Tema de evento com filtro e alfinete próprios no mapa: ver utils/portal/eventThemes. */
-export type EventTheme = 'run' | 'christmas';
+export type EventTheme = 'run' | 'christmas' | 'newYear';
 
 /** 'none' = tudo desmarcado: o mapa fica só com os contornos. Tema de evento: só os eventos dele, sem pontos. */
 export type PlaceFilter = Category | Occasion | EventTheme | 'all' | 'none';
@@ -38,7 +41,7 @@ export interface Place {
 }
 
 /** Ponto resumido para o mapa da cidade toda (bolinha colorida); ocasiões só quando houver (JSON menor). */
-export type PlaceDot = [latitude: number, longitude: number, category: Category, occasions?: Occasion[]];
+export type PlaceDot = [latitude: number, longitude: number, category: Category, occasions?: PlaceTag[]];
 
 export interface MapPoint {
 	latitude: number;

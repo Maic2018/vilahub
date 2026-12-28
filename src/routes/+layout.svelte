@@ -67,7 +67,7 @@
 	</div>
 {/if}
 
-<!-- O mapa já tem touca e árvore de Natal na caixa do topo; nas outras páginas o Papai Noel espia do canto. -->
-{#if page.route.id !== '/(portal)'}
+<!-- Só nas páginas sem mapa: o mapa já tem os enfeites na caixa do topo, e a página do lugar tem o mapinha. -->
+{#if page.route.id !== '/(portal)' && page.route.id !== '/(portal)/lugar/[slug]'}
 	<SantaPeek />
 {/if}

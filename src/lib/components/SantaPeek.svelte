@@ -1,11 +1,14 @@
 <script lang="ts">
-	import { isChristmasSeason } from '$lib/utils/portal/moods';
+	import { festiveSeason } from '$lib/utils/portal/moods';
+	import YearsPassing from './newyear/YearsPassing.svelte';
 
-	const christmas = isChristmasSeason(new Date());
+	const season = festiveSeason(new Date());
 </script>
 
-<!-- Papai Noel espiando pela beirada direita da tela na época de Natal. Só enfeite: não recebe cliques nem é lido. -->
-{#if christmas}
+<!-- Natal: Papai Noel espiando pela beirada direita da tela. Réveillon: o velhinho 2026 saindo e o bebê 2027 chegando. Só enfeite. -->
+{#if season === 'newYear'}
+	<YearsPassing />
+{:else if season}
 	<span
 		aria-hidden="true"
 		class="santa-peek pointer-events-none fixed right-0 bottom-24 z-[1100] text-4xl leading-none select-none sm:text-6xl"

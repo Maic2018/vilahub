@@ -7,11 +7,11 @@ export const load: PageLoad = async ({ fetch }) => {
 	const response = await fetch('/api/portal/places?types=1');
 	if (!response.ok) error(502, 'Não foi possível carregar os tipos de lugar.');
 	const counts: Record<string, number> = await response.json();
-	// Corrida e Natal: quantos eventos com alfinete de hoje em diante (falhou: os cartões de evento não aparecem).
+	// Corrida, Natal e Réveillon: quantos eventos com alfinete de hoje em diante (falhou: os cartões de evento não aparecem).
 	const events: MapEvent[] = await fetch('/api/portal/events?map=1')
 		.then((result) => (result.ok ? result.json() : []))
 		.catch(() => []);
-	const eventCounts: Record<EventTheme, number> = { run: 0, christmas: 0 };
+	const eventCounts: Record<EventTheme, number> = { run: 0, christmas: 0, newYear: 0 };
 	for (const event of events) for (const theme of event.themes) eventCounts[theme]++;
 	return { counts, eventCounts };
 };

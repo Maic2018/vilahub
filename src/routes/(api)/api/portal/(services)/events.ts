@@ -36,7 +36,7 @@ export async function listEvents(areaSlug: string | null, from: string | null = 
 // Desde o começo do dia em BH (UTC−3), para o evento de hoje cedo continuar no mapa até o fim do dia.
 const startOfTodayInBh = (now = new Date()) => new Date(`${new Date(now.getTime() - 3 * 3_600_000).toISOString().slice(0, 10)}T00:00:00-03:00`);
 
-/** Eventos com tema (corrida, Natal) e alfinete, de hoje em diante: os filtros de evento do mapa. */
+/** Eventos com tema (corrida, Natal, Réveillon) e alfinete, de hoje em diante: os filtros de evento do mapa. */
 // Guardado em memória por área e por dia (o "de hoje em diante" muda à meia-noite).
 export const listMapEvents = (areaSlug: string | null): Promise<MapEvent[]> =>
 	memo(`map-events:${areaSlug ?? ''}:${startOfTodayInBh().toISOString()}`, () => loadMapEvents(areaSlug));

@@ -18,6 +18,10 @@ test('separa eventos por dia, mês e ano no fuso de BH', () => {
 	assert.equal(isInPeriod('2026-11-30T10:00:00-03:00', 'month', NOW), false);
 	assert.ok(isInPeriod('2026-04-11T19:00:00-03:00', 'year', NOW));
 	assert.equal(isInPeriod('2027-01-01T10:00:00-03:00', 'year', NOW), false);
+	assert.ok(isInPeriod('2027-01-31T21:00:00-03:00', 'nextMonth', NOW), 'em dezembro, o próximo mês é janeiro do ano seguinte');
+	assert.equal(isInPeriod('2026-12-31T21:00:00-03:00', 'nextMonth', NOW), false);
+	assert.equal(isInPeriod('2027-02-01T10:00:00-03:00', 'nextMonth', NOW), false);
+	assert.ok(isInPeriod('2026-12-05T10:00:00-03:00', 'nextMonth', new Date('2026-11-30T23:30:00-03:00')), 'novembro → dezembro, no fuso de BH');
 });
 
 test('marca como encerrado só o que foi antes de hoje', () => {
@@ -28,6 +32,10 @@ test('marca como encerrado só o que foi antes de hoje', () => {
 test('mostra o horário, exceto quando não foi informado', () => {
 	assert.match(formatEventDate('2026-04-11T19:00:00-03:00'), /19:00$/);
 	assert.doesNotMatch(formatEventDate('2026-04-11T00:00:00-03:00'), /00:00/);
+	// Meia-noite de verdade: gravada às 00:00:01.
+	assert.match(formatEventDate('2027-01-01T00:00:01-03:00'), /00:00$/);
+	assert.equal(eventDateParts('2027-01-01T00:00:01-03:00').time, '0h');
+	assert.equal(eventDateParts('2027-01-01T00:00:00-03:00').time, null);
 });
 
 test('valida o que qualquer pessoa envia pelo site', () => {
@@ -87,9 +95,9 @@ test('separa a data do evento em pedaços para o cartaz do mural, no fuso de BH'
 });
 
 test('o mural carrega a semana e o ano de hoje, passando do ano na virada', () => {
-	assert.deepEqual(muralRange(NOW), { from: '2026-01-01', to: '2026-12-31' });
-	// Quarta, 30/12: a semana vai até sábado, 2/1.
-	assert.deepEqual(muralRange(new Date('2026-12-30T12:00:00-03:00')), { from: '2026-01-01', to: '2027-01-02' });
+	// Dezembro: o próximo mês (janeiro) entra.
+	assert.deepEqual(muralRange(NOW), { from: '2026-01-01', to: '2027-01-31' });
+	assert.deepEqual(muralRange(new Date('2026-06-10T12:00:00-03:00')), { from: '2026-01-01', to: '2026-12-31' });
 	// Sexta, 1º/1/2027: a semana começou no domingo, 27/12.
 	assert.deepEqual(muralRange(new Date('2027-01-01T12:00:00-03:00')), { from: '2026-12-27', to: '2027-12-31' });
 });

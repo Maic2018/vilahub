@@ -7,6 +7,7 @@ const TIME_ZONE = 'America/Sao_Paulo';
 export const PERIODS: { key: EventPeriod; label: string }[] = [
 	{ key: 'week', label: 'Esta semana' },
 	{ key: 'month', label: 'Este mês' },
+	{ key: 'nextMonth', label: 'Próximo mês' },
 	{ key: 'year', label: 'Este ano' }
 ];
 
@@ -33,17 +34,25 @@ function weekRange(now: Date) {
 	return { start: isoDay(sunday), end: isoDay(saturday) };
 }
 
+/** "AAAA-MM" do mês seguinte ao de hoje em BH (dezembro → janeiro do ano seguinte). */
+function nextMonthKey(now: Date) {
+	const [year, month] = dateKey(now).split('-').map(Number);
+	return month === 12 ? `${year + 1}-01` : `${year}-${String(month + 1).padStart(2, '0')}`;
+}
+
 /**
- * Dias (AAAA-MM-DD, em BH) que as abas do mural podem mostrar: a semana e o ano de hoje. Na virada do ano a
- * semana passa para o ano vizinho. O mural só carrega isso (antes trazia todos os eventos, inclusive os do ano
- * seguinte, que nenhuma aba mostrava).
+ * Dias (AAAA-MM-DD, em BH) que as abas do mural podem mostrar: a semana, o ano e o mês que vem. Na virada do
+ * ano a semana e o próximo mês passam para o ano vizinho. O mural só carrega isso.
  */
 export function muralRange(now = new Date()) {
 	const week = weekRange(now);
 	const year = dateKey(now).slice(0, 4);
 	const first = `${year}-01-01`;
-	const last = `${year}-12-31`;
-	return { from: week.start < first ? week.start : first, to: week.end > last ? week.end : last };
+	const [nextYear, nextMonth] = nextMonthKey(now).split('-').map(Number);
+	// Dia 0 do mês depois do próximo = último dia do próximo mês.
+	const nextMonthEnd = new Date(Date.UTC(nextYear, nextMonth, 0)).toISOString().slice(0, 10);
+	const last = [`${year}-12-31`, week.end, nextMonthEnd].sort().at(-1)!;
+	return { from: week.start < first ? week.start : first, to: last };
 }
 
 export function isInPeriod(startsAt: string, period: EventPeriod, now = new Date()) {
@@ -52,6 +61,7 @@ export function isInPeriod(startsAt: string, period: EventPeriod, now = new Date
 		const { start, end } = weekRange(now);
 		return eventKey >= start && eventKey <= end;
 	}
+	if (period === 'nextMonth') return eventKey.slice(0, 7) === nextMonthKey(now);
 	const length = PERIOD_KEY_LENGTH[period];
 	return eventKey.slice(0, length) === dateKey(now).slice(0, length);
 }
@@ -77,16 +87,17 @@ const DATE_FORMAT = new Intl.DateTimeFormat('pt-BR', {
 });
 const TIME_FORMAT = new Intl.DateTimeFormat('pt-BR', { timeZone: TIME_ZONE, hour: '2-digit', minute: '2-digit' });
 
-// shortcut: evento à meia-noite é tratado como "horário não informado"; criar campo próprio se virar problema.
-const UNKNOWN_TIME = '00:00';
+// Evento sem horário é gravado à meia-noite em ponto (00:00:00) em BH. Meia-noite de verdade (missa, virada)
+// é gravada às 00:00:01: o segundo a mais não aparece em lugar nenhum e diz "o horário é este mesmo".
+// O fuso de BH tem horas inteiras, então o segundo em UTC é o mesmo de BH.
+const isUnknownTime = (date: Date) => TIME_FORMAT.format(date) === '00:00' && date.getUTCSeconds() === 0;
 
-export const hasKnownTime = (startsAt: string) => TIME_FORMAT.format(new Date(startsAt)) !== UNKNOWN_TIME;
+export const hasKnownTime = (startsAt: string) => !isUnknownTime(new Date(startsAt));
 
 export function formatEventDate(startsAt: string) {
 	const date = new Date(startsAt);
-	const time = TIME_FORMAT.format(date);
 	const day = DATE_FORMAT.format(date);
-	return time === UNKNOWN_TIME ? day : `${day} · ${time}`;
+	return isUnknownTime(date) ? day : `${day} · ${TIME_FORMAT.format(date)}`;
 }
 
 const PARTS_FORMAT = new Intl.DateTimeFormat('pt-BR', { timeZone: TIME_ZONE, weekday: 'short', day: 'numeric', month: 'short' });
@@ -99,7 +110,7 @@ export function eventDateParts(startsAt: string, now = new Date()) {
 			.find((piece) => piece.type === type)
 			?.value.replace('.', '') ?? '';
 	const [hours, minutes] = TIME_FORMAT.format(date).split(':');
-	const time = `${hours}:${minutes}` === UNKNOWN_TIME ? null : `${Number(hours)}h${minutes === '00' ? '' : minutes}`;
+	const time = isUnknownTime(date) ? null : `${Number(hours)}h${minutes === '00' ? '' : minutes}`;
 	return { weekday: part('weekday'), day: part('day'), month: part('month'), time, today: dateKey(date) === dateKey(now) };
 }
 

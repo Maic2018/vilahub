@@ -2,7 +2,7 @@ import type { EventTheme } from '$lib/types/portal/places';
 import { normalizeText } from './places.ts';
 
 /**
- * Temas de evento que viram filtro no mapa (🏃 Corrida, 🎄 Natal), deduzidos do título e da descrição.
+ * Temas de evento que viram filtro no mapa (🏃 Corrida, 🎄 Natal, 🥂 Réveillon), deduzidos do título e da descrição.
  * shortcut: por palavras; se errar muito, vira um campo do evento preenchido na pesquisa.
  */
 export const EVENT_THEMES: Record<
@@ -27,8 +27,24 @@ export const EVENT_THEMES: Record<
 		// Na descrição só frases fortes: "em cartaz até o Natal" não faz o evento ser de Natal.
 		title: /\b(natal|natalin[ao]s?|papai noel|noel|presepio|cantata|christmas|xmas)\b/,
 		description: /\b(especial de natal|programacao natalina|papai noel|presepio|cantata de natal|auto de natal|concerto de natal)\b/
+	},
+	newYear: {
+		slug: 'reveillon',
+		label: 'Réveillon',
+		emoji: '🥂',
+		color: '#b45309',
+		// "Virada" sozinha não conta: a Virada Cultural é em outra época.
+		title: /\b(reveillon|reveion|ano[ -]novo|virada (do|de) ano|new year)\b/,
+		description: /\b(reveillon|virada do ano|virada de ano|festa de ano[ -]novo|passagem de ano)\b/
 	}
 };
+
+/** Filtro do tema no mapa fora de época some: Natal só de novembro até o dia 25/12 (depois disso as sobras atrapalham). */
+export function isThemeInSeason(theme: EventTheme, date = new Date()): boolean {
+	if (theme !== 'christmas') return true;
+	const month = date.getMonth();
+	return month === 10 || (month === 11 && date.getDate() <= 25);
+}
 
 export const isEventTheme = (value: string): value is EventTheme => Object.hasOwn(EVENT_THEMES, value);
 

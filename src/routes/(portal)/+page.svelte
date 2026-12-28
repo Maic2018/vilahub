@@ -1,4 +1,6 @@
 <script lang="ts">
+	import Art from '$lib/illustrations/Art.svelte';
+	import ArtLabel from '$lib/illustrations/ArtLabel.svelte';
 	import { untrack } from 'svelte';
 	import { fade } from 'svelte/transition';
 	import { afterNavigate, goto, replaceState } from '$app/navigation';
@@ -10,14 +12,18 @@
 	import { isOnStreet, matchesSearch, normalizeText } from '$lib/utils/portal/places';
 	import { isInsideRings } from '$lib/utils/portal/geo';
 	import { EVENT_THEMES, findEventTheme, isEventTheme } from '$lib/utils/portal/eventThemes';
-	import { isChristmasSeason, moodFor } from '$lib/utils/portal/moods';
+	import { festiveSeason, moodFor } from '$lib/utils/portal/moods';
 	import { findPlaceType } from '$lib/utils/portal/placeTypes';
 	import { areaPath, muralPath } from '$lib/utils/portal/seo';
 	import type { PageProps } from './$types';
 	import AreaPicker from './(components)/AreaPicker.svelte';
 	import BrandMark from './(components)/BrandMark.svelte';
 	import SantaHat from './(components)/SantaHat.svelte';
+	import SeasonFinger from '$lib/components/SeasonFinger.svelte';
 	import ChristmasTree from './(components)/ChristmasTree.svelte';
+	import ChampagnePop from '$lib/components/newyear/ChampagnePop.svelte';
+	import ChampagneToast from '$lib/components/newyear/ChampagneToast.svelte';
+	import Fireworks from '$lib/components/newyear/Fireworks.svelte';
 	import CategoryFilter from './(components)/CategoryFilter.svelte';
 	import { OCCASIONS, matchesPlaceFilter, occasionFromSearch, placeOccasions } from '$lib/utils/portal/occasions';
 	import PlacePanel, { type PlacePanelState } from './(components)/PlacePanel.svelte';
@@ -40,20 +46,20 @@
 	// Celular: ponto tocado (painel de baixo) e caixa do topo encolhida ao arrastar o mapa.
 	let selectedPlace = $state<Place | null>(null);
 	let compact = $state(false);
-	// Dica a cada carga do mapa (celular): o dedo mostra que os filtros rolam para o lado e some em 3 s; o texto, em 10 s.
-	// Dica dos filtros a cada carga do mapa (nada vem marcado): dura 10 s ou até a pessoa
-	// tocar em algum filtro ou arrastar a fileira. Celular: o "Todos" brilha em neon e o dedo
-	// de Papai Noel arrasta a fileira (6 vezes). Computador: o dedo toca no "Todos".
+	// Dica dos filtros a cada carga do mapa (nada vem marcado), até a pessoa tocar em algum filtro.
+	// Celular: o botão "Filtros" (no lugar do "Todos") brilha em neon e o dedo da época toca nele, sem prazo.
+	// Computador: o dedo toca no "Todos" por 10 s.
 	let filterHint = $state(true);
 	const stopFilterHint = () => (filterHint = false);
 	$effect(() => {
+		if (!matchMedia('(min-width: 640px)').matches) return;
 		const timer = setTimeout(stopFilterHint, 10_000);
 		return () => clearTimeout(timer);
 	});
 	// Clima do filtro marcado (date, noite, crianças, categoria): cor e emojis da caixa do topo.
 	// Posições dos emojis: na borda direita e embaixo, longe do nome do bairro.
 	const mood = $derived(moodFor(filter));
-	const christmas = isChristmasSeason(new Date());
+	const season = festiveSeason(new Date());
 	const EMOJI_SPOTS = [
 		'top: 34%; right: 3%; rotate: 12deg',
 		'top: 58%; right: 9%; rotate: -10deg',
@@ -190,7 +196,8 @@
 	const visiblePlaces = $derived(
 		matchingPlaces.filter((place) => matchesPlaceFilter({ category: place.category, occasions: placeOccasions(place) }, shownFilter))
 	);
-	// 🏃 Corrida / 🎄 Natal: no lugar dos pontos, os alfinetes dos eventos do tema (a busca filtra pelo nome ou local).
+	// 🏃 Corrida / 🎄 Natal / 🥂 Réveillon: os alfinetes dos eventos do tema (a busca filtra pelo nome ou local). O Réveillon
+	// mostra também os lugares para ver a virada (visiblePlaces).
 	const eventTheme = $derived(isEventTheme(filter) ? filter : null);
 	const visibleEvents = $derived.by(() => {
 		if (!eventTheme) return [];
@@ -341,10 +348,13 @@
 		onviewchange={(view) => (mapView = view)}
 	/>
 
+	<!-- Réveillon: fogos e confete sobre o mapa ao abrir (uma vez por visita). -->
+	{#if season === 'newYear'}<Fireworks />{/if}
+
 	<header class="pointer-events-none absolute inset-x-0 top-0 z-[1000] p-3">
 		<div class="relative mx-auto max-w-3xl">
 		<!-- Encolhida no celular, a caixa só tem o nome e a busca: a touca cobriria o nome. -->
-		{#if christmas}<div class={[compact && 'max-sm:hidden']}><SantaHat /></div>{/if}
+		{#if season === 'christmas'}<div class={[compact && 'max-sm:hidden']}><SantaHat /></div>{/if}
 		<!-- Tocar em qualquer parte da caixa encolhida abre ela de novo (os controles de dentro continuam funcionando). -->
 		<!-- svelte-ignore a11y_no_static_element_interactions -->
 		<div
@@ -354,13 +364,15 @@
 			onpointerdown={() => (compact = false)}
 			class="pointer-events-auto relative isolate rounded-2xl bg-white/95 p-3 shadow-xl ring-1 shadow-gray-900/10 ring-gray-900/5 backdrop-blur sm:p-4"
 		>
-			{#if christmas}<div class={[compact && 'max-sm:hidden']}><ChristmasTree /></div>{/if}
+			{#if season}<div class={[compact && 'max-sm:hidden']}>{#if season === 'christmas'}<ChristmasTree />{:else}<ChristmasTree><ChampagneToast /></ChristmasTree>{/if}</div>{/if}
+			<!-- Réveillon: espumante estourando no espaço livre ao lado do nome (só em telas largas, atrás do conteúdo). -->
+			{#if season === 'newYear'}<div aria-hidden="true" class="pointer-events-none absolute top-12 left-[55%] -z-10 hidden h-20 w-24 md:block"><ChampagnePop /></div>{/if}
 			{#if mood}
 				<!-- Enfeite do filtro: atrás do conteúdo (isolate + -z-10), sem receber cliques nem ser lido. -->
 				{#key filter}
 					<div aria-hidden="true" class="pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-2xl" in:fade={{ duration: 300 }}>
 						{#each mood.emojis as emoji, index (index)}
-							<span class="absolute text-2xl opacity-40 select-none sm:text-3xl" style={EMOJI_SPOTS[index % EMOJI_SPOTS.length]}>{emoji}</span>
+							<span class="absolute text-2xl opacity-40 select-none sm:text-3xl" style={EMOJI_SPOTS[index % EMOJI_SPOTS.length]}><Art {emoji} class="block h-[1em] w-[1em]" /></span>
 						{/each}
 					</div>
 				{/key}
@@ -369,7 +381,7 @@
 				<div class="min-w-0 flex-1">
 					<!-- Slogan ao lado da marca. -->
 					<div class={['flex flex-wrap items-center gap-x-1.5', compact && 'max-sm:hidden']}>
-						<BrandMark />
+						<BrandMark hat={season === 'newYear'} />
 						<span class="text-[11px] leading-tight font-medium text-gray-500 italic sm:text-sm">Sua região, seus eventos, seus lugares</span>
 					</div>
 					<div class={['sm:mt-2', !compact && 'mt-1']}>
@@ -402,7 +414,7 @@
 						aria-label="Mural de eventos"
 						class="rounded-full border border-gray-200 bg-white px-3 py-1.5 text-sm font-semibold text-gray-700 hover:bg-gray-100"
 					>
-						📅<span class="hidden sm:inline"> Eventos</span>
+						<Art emoji="📅" /><span class="hidden sm:inline"> Eventos</span>
 					</a>
 					<button
 						type="button"
@@ -421,7 +433,7 @@
 				onclick={() => track('map_agenda_clicked', { area: data.slug, agenda: agenda.slug, nearby: agenda.nearby })}
 				class={['mt-2 inline-flex max-w-full items-center gap-1.5 rounded-full bg-indigo-50 px-3 py-1 text-sm font-semibold text-indigo-700 hover:bg-indigo-100', compact && 'max-sm:hidden']}
 			>
-				<span aria-hidden="true">📅</span>
+				<Art emoji="📅" />
 				<!-- Celular: texto curto e fixo, que cabe numa linha (o link continua indo para a agenda da área ou de onde a pessoa está). -->
 				<span class="sm:hidden">Eventos na sua região</span>
 				<span class="truncate max-sm:hidden">Agenda de eventos {agenda.label}{agenda.nearby ? ', perto de você' : ''}</span>
@@ -464,36 +476,42 @@
 					}}
 					class="mt-2 rounded-full bg-pink-50 px-3 py-1.5 text-sm font-medium text-pink-700 hover:bg-pink-100"
 				>
-					{OCCASIONS[suggestedOccasion].emoji} Ver lugares: {OCCASIONS[suggestedOccasion].label.toLowerCase()}
+					<Art emoji={OCCASIONS[suggestedOccasion].emoji} /> Ver lugares: {OCCASIONS[suggestedOccasion].label.toLowerCase()}
 				</button>
 			{/if}
 
-			<!-- Tocar ou arrastar a fileira encerra a dica (scroll não borbulha, por isso a captura). -->
-			<div class={['relative', compact && 'max-sm:hidden']} onpointerdowncapture={stopFilterHint} onscrollcapture={stopFilterHint}>
-				<CategoryFilter places={categoryCounts} events={data.mapEvents} bind:filter {mood} blinkAll={shownFilter === 'none' && filterHint} />
-				{#if shownFilter === 'none' && filterHint && !compact}
-					<span aria-hidden="true" class="swipe-finger pointer-events-none absolute right-8 -bottom-7 select-none sm:hidden" out:fade={{ duration: 300 }}>
-						{@render santaFinger()}
-					</span>
-					<span aria-hidden="true" class="tap-finger pointer-events-none absolute -bottom-7 left-14 select-none max-sm:hidden" out:fade={{ duration: 300 }}>
-						{@render santaFinger()}
-					</span>
-				{/if}
+			<!-- Tocar na fileira encerra a dica. -->
+			<div class={['relative', compact && 'max-sm:hidden']} onpointerdowncapture={stopFilterHint}>
+				<CategoryFilter
+					places={categoryCounts}
+					events={data.mapEvents}
+					bind:filter
+					{mood}
+					blinkAll={shownFilter === 'none' && filterHint}
+					allHint={shownFilter === 'none' && filterHint && !compact ? tapFinger : undefined}
+					filtersHint={shownFilter === 'none' && filterHint && !compact ? mobileTapFinger : undefined}
+				/>
 			</div>
 
-			<!-- Dedo de Papai Noel: a mão com o punho de pelúcia branca e a manga vermelha. -->
-			{#snippet santaFinger()}
-				<span class="flex flex-col items-center">
-					<span class="text-3xl leading-none">👆</span>
-					<span class="-mt-1 h-2 w-6 rounded-full bg-white shadow-sm ring-1 ring-gray-200"></span>
-					<span class="h-2.5 w-5 rounded-b-md bg-red-600"></span>
+			<!-- Celular: o dedo toca no botão "Filtros". -->
+			{#snippet mobileTapFinger()}
+				<span aria-hidden="true" class="tap-finger pointer-events-none absolute top-full left-1/2 -mt-4 -ml-3 select-none sm:hidden" out:fade={{ duration: 300 }}>
+					<SeasonFinger />
 				</span>
 			{/snippet}
+
+			<!-- Computador: o dedo toca no "Todos" (desenhado dentro do botão, onde quer que ele esteja na fileira). -->
+			{#snippet tapFinger()}
+				<span aria-hidden="true" class="tap-finger pointer-events-none absolute top-full left-1/2 -mt-4 -ml-3 select-none max-sm:hidden" out:fade={{ duration: 300 }}>
+					<SeasonFinger />
+				</span>
+			{/snippet}
+
 
 			{#if visiblePlaces.length === 0 && visibleEvents.length === 0 && !suggestedOccasion}
 				{#if shownFilter === 'none' && filterHint && !compact}
 					<p class="mt-2 text-sm text-gray-500 sm:hidden" out:fade={{ duration: 400 }}>
-						Arraste os filtros para o lado para ver mais categorias e toque em alguma para ver os pontos no mapa.
+						Toque em Filtros para ver todas as categorias e escolha uma para ver os pontos no mapa.
 					</p>
 				{/if}
 				<!-- No celular, a instrução inicial ocupa espaço demais; os outros avisos continuam. -->
@@ -509,7 +527,7 @@
 				href={link.href}
 				class="rounded-full bg-white px-3 py-1.5 text-xs font-medium text-gray-700 shadow-lg ring-1 ring-black/5 hover:bg-gray-50 sm:px-4 sm:py-2 sm:text-sm"
 			>
-				{link.label}
+				<ArtLabel label={link.label} />
 			</a>
 		{/each}
 	</nav>
@@ -549,31 +567,7 @@
 </div>
 
 <style>
-	/* Celular: o dedo arrasta a fileira da direita para a esquerda, 6 vezes (~9,6 s). */
-	.swipe-finger {
-		animation: swipe-finger 1.6s ease-in-out 6 both;
-		filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.25));
-	}
-
-	@keyframes swipe-finger {
-		0% {
-			opacity: 0;
-			transform: translateX(0) rotate(-10deg);
-		}
-		15% {
-			opacity: 1;
-		}
-		75% {
-			opacity: 1;
-			transform: translateX(-9rem) rotate(-20deg);
-		}
-		100% {
-			opacity: 0;
-			transform: translateX(-9rem) rotate(-20deg);
-		}
-	}
-
-	/* Dedo que toca no "Todos": sobe, aperta e volta. */
+	/* Dedo que toca no "Todos" (computador) ou no "Filtros" (celular): sobe, aperta e volta. */
 	.tap-finger {
 		animation: tap-finger 1.4s ease-in-out infinite;
 		filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.25));
@@ -593,8 +587,7 @@
 	}
 
 	@media (prefers-reduced-motion: reduce) {
-		.tap-finger,
-		.swipe-finger {
+		.tap-finger {
 			animation: none;
 		}
 	}

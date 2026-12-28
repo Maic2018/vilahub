@@ -13,8 +13,11 @@
 	const withPlaces = $derived(PLACE_TYPES.filter((type) => data.counts[type.slug] > 0));
 	const occasions = $derived(withPlaces.filter((type) => type.occasion));
 	const categories = $derived(withPlaces.filter((type) => !type.occasion));
-	// Corrida e Natal são eventos (não lugares): o cartão abre o mapa com os alfinetes do tema.
-	const eventThemes = $derived((Object.keys(EVENT_THEMES) as EventTheme[]).filter((theme) => data.eventCounts[theme] > 0));
+	// Corrida e Réveillon são eventos (não lugares): o cartão abre o mapa com os alfinetes do tema.
+	// Natal fica de fora: já passou.
+	const eventThemes = $derived(
+		(Object.keys(EVENT_THEMES) as EventTheme[]).filter((theme) => theme !== 'christmas' && data.eventCounts[theme] > 0)
+	);
 </script>
 
 <PageMeta

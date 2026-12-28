@@ -1,6 +1,6 @@
 import type { EventTheme } from './places';
 
-export type EventPeriod = 'week' | 'month' | 'year';
+export type EventPeriod = 'week' | 'month' | 'nextMonth' | 'year';
 
 /** Evento com tema (corrida, Natal) e alfinete, para o mapa: só o que o balão mostra. */
 export interface MapEvent {

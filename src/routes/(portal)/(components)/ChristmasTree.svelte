@@ -1,8 +1,16 @@
-<!-- Arvorezinha de Natal no canto de baixo, dentro da caixa do topo (atrás do conteúdo). Só enfeite. -->
+<script lang="ts">
+	import Art from '$lib/illustrations/Art.svelte';
+	import type { Snippet } from 'svelte';
+
+	/** Sem children: a arvorezinha 🎄. Com children (as taças do Réveillon): o desenho no mesmo canto, piscando e sacudindo igual. */
+	let { children }: { children?: Snippet } = $props();
+</script>
+
+<!-- Enfeite da época no canto de baixo, dentro da caixa do topo (atrás do conteúdo). Só enfeite. -->
 <span
 	aria-hidden="true"
 	class="tree pointer-events-none absolute top-14 right-4 -z-10 text-3xl leading-none select-none max-sm:app:top-3 max-sm:app:right-3 sm:top-auto sm:right-4 sm:bottom-3 sm:text-4xl"
-	>🎄</span
+	>{#if children}<span class="block h-10 w-10 sm:h-12 sm:w-12">{@render children()}</span>{:else}<Art emoji="🎄" class="block h-10 w-10 sm:h-12 sm:w-12" />{/if}</span
 >
 
 <style>

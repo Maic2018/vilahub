@@ -18,6 +18,8 @@ export interface AnalyticsEvents {
 	map_filter_changed: { filter: PlaceFilter; previous_filter: PlaceFilter; area: string };
 	/** "+N filtros" no computador. */
 	map_filters_expanded: { expanded: boolean };
+	/** Celular: botão Filtros (no lugar do Todos) abriu o modal com todos os filtros. */
+	map_filters_modal_opened: { filter: string };
 	/** Busca por nome no mapa (enviada quando a pessoa para de digitar). */
 	map_searched: { query: string; results_count: number; area: string; whole_city: boolean };
 	/** A busca virou sugestão de ocasião ("lugar pra date") e a pessoa aceitou. */
@@ -52,6 +54,12 @@ export interface AnalyticsEvents {
 
 	// --- Eventos (mural) ---
 	mural_period_changed: { period: EventPeriod; area: string };
+	/** Tipo de evento escolhido no mural (all = desmarcou). */
+	mural_kind_changed: { kind: string; period: EventPeriod; area: string };
+	/** Horário no mural. */
+	mural_filter_changed: { filter: string; value: string; period: EventPeriod; area: string };
+	mural_filters_toggled: { open: boolean; area: string };
+	mural_filters_cleared: { area: string };
 	/** "Mostrar mais" no fim da lista do mural (40 em 40). */
 	map_agenda_clicked: { area: string; agenda: string; nearby: boolean };
 	mural_show_more_clicked: { shown: number; total: number; period: EventPeriod; area: string };

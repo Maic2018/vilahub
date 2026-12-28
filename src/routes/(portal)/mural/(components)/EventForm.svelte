@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Art from '$lib/illustrations/Art.svelte';
 	import type { AreaSummary } from '$lib/types/portal/areas';
 	import type { Place } from '$lib/types/portal/places';
 	import type { Street } from '$lib/types/portal/streets';
@@ -60,7 +61,7 @@
 <details class="group rounded-2xl bg-white shadow-sm">
 	<summary class="flex cursor-pointer list-none items-center justify-between gap-3 p-4">
 		<span>
-			<span class="block text-base font-semibold text-gray-900">➕ Sugerir evento</span>
+			<span class="block text-base font-semibold text-gray-900"><Art emoji="➕" /> Sugerir evento</span>
 			<span class="block text-xs text-gray-500">{REVIEW_NOTICE}</span>
 		</span>
 		<span aria-hidden="true" class="text-gray-400 transition-transform group-open:rotate-180">▾</span>

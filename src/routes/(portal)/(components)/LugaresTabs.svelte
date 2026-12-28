@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ArtLabel from '$lib/illustrations/ArtLabel.svelte';
 	// Duas formas de ver os lugares: por região (bairros e comunidades) ou por tipo (date, comércio...).
 	let { current }: { current: 'region' | 'type' } = $props();
 
@@ -18,7 +19,7 @@
 				current === tab.key ? 'bg-gray-900 text-white' : 'text-gray-600 hover:bg-gray-100'
 			]}
 		>
-			{tab.label}
+			<ArtLabel label={tab.label} />
 		</a>
 	{/each}
 </nav>

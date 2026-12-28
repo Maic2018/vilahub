@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Art from '$lib/illustrations/Art.svelte';
 	import { tick } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
 	import type { AreaKind, AreaSummary } from '$lib/types/portal/areas';
@@ -142,7 +143,7 @@
 			style:background={option.kind ? AREA_KINDS[option.kind].color : undefined}
 		>
 			<!-- Cidade toda: o mapa (no fundo com as cores da marca); áreas: a inicial do nome. -->
-			{option.kind ? option.name.replace(/^(Vila|Aglomerado)\s+(d[aeo]s?\s+)?/i, '').charAt(0) : '🗺️'}
+			{option.kind && option.name.replace(/^(Vila|Aglomerado)\s+(d[aeo]s?\s+)?/i, '').charAt(0) }{#if !option.kind}<Art emoji="🗺️" class="h-6 w-6" />{/if}
 		</span>
 		<span class="min-w-0 flex-1">
 			<span class="block truncate text-sm font-semibold text-gray-900">{option.name}</span>
@@ -182,10 +183,11 @@
 	>
 		<!-- Nome curto ("Toda BH") não quebra; os compridos quebram em linhas. -->
 		<span class={['min-w-0', label.length <= 12 && 'whitespace-nowrap']}>{label}</span>
-		<!-- Seta em destaque (círculo colorido; no computador, com "Trocar"): mostra que o nome abre a lista de áreas. -->
+		<!-- Seta em destaque (círculo colorido; no computador, com "Trocar"): mostra que o nome abre a lista de áreas.
+		     No celular (sem "Trocar"), a seta ganha um brilho neon rosa piscando, para chamar o toque. -->
 		<span
 			aria-hidden="true"
-			class="flex shrink-0 items-center gap-1 rounded-full bg-indigo-50 p-1 font-sans text-sm font-semibold text-indigo-700 ring-1 ring-indigo-200 transition-colors group-hover:bg-indigo-100 sm:py-1 sm:pr-2.5 sm:pl-3"
+			class="neon-arrow flex shrink-0 items-center gap-1 rounded-full bg-indigo-50 p-1 font-sans text-sm font-semibold text-indigo-700 ring-1 ring-indigo-200 transition-colors group-hover:bg-indigo-100 sm:py-1 sm:pr-2.5 sm:pl-3"
 		>
 			<span class="max-sm:hidden">Trocar</span>
 		<svg
@@ -262,3 +264,30 @@
 		</div>
 	{/if}
 </div>
+
+<style>
+	/* Brilho neon piscando em volta da seta no celular (abaixo de sm = 640px). */
+	@media (max-width: 639.98px) {
+		.neon-arrow {
+			animation: neon-blink 1.6s ease-in-out infinite;
+		}
+	}
+	@media (max-width: 639.98px) and (prefers-reduced-motion: reduce) {
+		.neon-arrow {
+			animation: none;
+			box-shadow: 0 0 8px rgb(217 70 239 / 0.8);
+		}
+	}
+	@keyframes neon-blink {
+		0%,
+		100% {
+			box-shadow: 0 0 0 rgb(217 70 239 / 0);
+		}
+		50% {
+			box-shadow:
+				0 0 6px rgb(240 171 252 / 1),
+				0 0 14px rgb(217 70 239 / 0.9),
+				0 0 26px rgb(217 70 239 / 0.6);
+		}
+	}
+</style>

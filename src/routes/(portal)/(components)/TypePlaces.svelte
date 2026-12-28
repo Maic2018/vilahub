@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Art from '$lib/illustrations/Art.svelte';
 	import type { AreaSummary } from '$lib/types/portal/areas';
 	import type { Place } from '$lib/types/portal/places';
 	import { AREA_KINDS, inArea } from '$lib/utils/portal/areas';
@@ -77,7 +78,7 @@
 			class="relative mt-4 inline-block rounded-full px-4 py-2 text-sm font-semibold text-white shadow-sm hover:brightness-110"
 			style:background={mood?.accent ?? 'var(--color-indigo-600)'}
 		>
-			🗺️ Ver no mapa
+			<Art emoji="🗺️" /> Ver no mapa
 		</a>
 	</header>
 

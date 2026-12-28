@@ -1,4 +1,6 @@
 <script lang="ts">
+	import Art from '$lib/illustrations/Art.svelte';
+	import ArtLabel from '$lib/illustrations/ArtLabel.svelte';
 	import { page } from '$app/state';
 	import { WHOLE_CITY_SLUG } from '$lib/utils/portal/areas';
 	import { goto } from '$app/navigation';
@@ -42,7 +44,7 @@
 		class="fixed right-3 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-[1250] w-52 overflow-hidden rounded-2xl bg-white shadow-2xl ring-1 ring-black/5 sm:hidden"
 	>
 		{#each moreLinks as link (link.href)}
-			<a href={link.href} onclick={() => (moreOpen = false)} class="block px-4 py-3 text-sm font-medium text-gray-800 hover:bg-gray-50">{link.label}</a>
+			<a href={link.href} onclick={() => (moreOpen = false)} class="block px-4 py-3 text-sm font-medium text-gray-800 hover:bg-gray-50"><ArtLabel label={link.label} /></a>
 		{/each}
 	</div>
 {/if}
@@ -53,7 +55,7 @@
 >
 	{#each tabs as tab (tab.label)}
 		<a href={tab.href} onclick={(event) => restart(event, tab.href, tab.tab)} aria-current={tab.current ? 'page' : undefined} class="tab">
-			<span class="tab-icon">{tab.icon}</span>{tab.label}
+			<span class="tab-icon"><Art emoji={tab.icon} class="block h-6 w-6" /></span>{tab.label}
 		</a>
 	{/each}
 	{#if onsuggest}
@@ -72,7 +74,7 @@
 		<a href={area ? `/?area=${area}&sugerir=1` : '/?sugerir=1'} {...trackAttributes('tab_bar_clicked', { tab: 'suggest' })} class="tab"><span class="plus">+</span>Sugerir</a>
 	{/if}
 	<a href="/mural" onclick={(event) => restart(event, '/mural', 'mural')} aria-current={(route.startsWith('/(portal)/mural') || route.startsWith('/(portal)/evento')) ? 'page' : undefined} class="tab">
-		<span class="tab-icon">📅</span>Mural
+		<span class="tab-icon"><Art emoji="📅" class="block h-6 w-6" /></span>Mural
 	</a>
 	<button type="button" onclick={() => {
 		moreOpen = !moreOpen;

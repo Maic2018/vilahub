@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Art from '$lib/illustrations/Art.svelte';
 	import { page } from '$app/state';
 	import { WHOLE_CITY_SLUG, inArea } from '$lib/utils/portal/areas';
 	import { googleCalendarUrl } from '$lib/utils/portal/calendar';
@@ -58,12 +59,12 @@
 
 			<dl class="space-y-2 text-sm text-gray-700">
 				<div class="flex gap-2">
-					<dt aria-label="Quando">🗓️</dt>
+					<dt aria-label="Quando"><Art emoji="🗓️" /></dt>
 					<dd class="first-letter:uppercase">{longDate}{date.time ? '' : ' (horário não informado)'}</dd>
 				</div>
 				{#if placeLine || event.area}
 					<div class="flex gap-2">
-						<dt aria-label="Onde">📍</dt>
+						<dt aria-label="Onde"><Art emoji="📍" /></dt>
 						<dd>
 							{#if event.place}
 								<a href={placePath(event.place)} class="font-medium text-indigo-600 hover:underline">{event.place.name}</a
@@ -91,7 +92,7 @@
 						rel="noopener"
 						{...trackAttributes('event_calendar_clicked', { event_id: event.id, event_title: event.title, surface: 'event_page' })}
 						class="rounded-full bg-indigo-600 px-4 py-2 text-white hover:bg-indigo-700">
-						📅 Salvar no Google Agenda
+						<Art emoji="📅" /> Salvar no Google Agenda
 					</a>
 				{/if}
 				{#if !past}

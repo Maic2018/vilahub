@@ -23,19 +23,19 @@ const OCCASION_MOODS: Record<Occasion, Omit<Mood, 'onAccent'>> = {
 	date: {
 		accent: '#db2777',
 		card: 'linear-gradient(180deg, #fff0f6 0%, #ffffff 75%)',
-		emojis: ['💕', '❤️', '🌹', '💗', '✨', '💌']
+		emojis: ['💕', '❤️', '✨', '🥂', '🌙', '💕']
 	},
 	// Começo de noite: caixa lavanda.
 	night: {
 		accent: '#4338ca',
 		card: 'linear-gradient(180deg, #e9e7fb 0%, #f7f6fe 80%)',
-		emojis: ['🌙', '✨', '🍻', '⭐', '🎶', '🪩']
+		emojis: ['🌙', '✨', '🍻', '⭐', '🎶', '🎆']
 	},
 	// Brincadeira: amarelo de giz de cera com bolinhas.
 	kids: {
 		accent: '#ea580c',
 		card: 'radial-gradient(circle, #fcd34d 1.3px, transparent 1.6px) 0 0 / 16px 16px, #fffbeb',
-		emojis: ['🎈', '🧸', '🪁', '⭐', '🖍️', '🍭']
+		emojis: ['🎈', '⚽', '⭐', '🎁', '🍕', '🎈']
 	}
 };
 
@@ -44,13 +44,19 @@ const EVENT_THEME_MOODS: Record<EventTheme, Omit<Mood, 'onAccent'>> = {
 	run: {
 		accent: '#e11d48',
 		card: 'linear-gradient(180deg, #fff1f2 0%, #ffffff 75%)',
-		emojis: ['🏃', '👟', '🏅', '⏱️', '💨', '🏁']
+		emojis: ['🏃', '🏅', '🏁', '⭐', '✨', '🗺️']
 	},
 	// Pinheiro e luzinhas.
 	christmas: {
 		accent: '#15803d',
 		card: 'linear-gradient(180deg, #ecfdf3 0%, #fff7f7 80%)',
 		emojis: ['🎄', '⭐', '🎁', '❄️', '🔔', '✨']
+	},
+	// Fogos e champanhe: dourado sobre creme.
+	newYear: {
+		accent: '#b45309',
+		card: 'radial-gradient(circle, #fcd34d 1.2px, transparent 1.5px) 0 0 / 18px 18px, #fffbeb',
+		emojis: ['🥂', '🎆', '🎇', '✨', '🍾', '🕛']
 	}
 };
 
@@ -70,16 +76,16 @@ function textOn(hex: string) {
 }
 
 const CATEGORY_EMOJIS: Record<Category, string[]> = {
-	tourism: ['⭐', '📸', '🗺️', '🎒', '✨'],
-	store: ['🛍️', '🏷️', '🎁', '💳', '🛒'],
-	food: ['🍽️', '🍕', '🍔', '☕', '🍰'],
-	service: ['🔧', '🔨', '✂️', '🪛', '🧰'],
-	health: ['🩺', '💊', '🩹', '❤️‍🩹', '🌿'],
-	education: ['📚', '✏️', '🎓', '📐', '🖍️'],
-	religion: ['🕊️', '🙏', '✨', '🕯️', '🎶'],
-	public: ['🏛️', '📋', '🚌', '🪪', '🏢'],
-	recreation: ['🌳', '🌼', '⚽', '🛝', '🦋'],
-	meeting_point: ['📍', '👋', '💬', '🤝', '☀️']
+	tourism: ['⭐', '📸', '🗺️', '📍', '✨'],
+	store: ['🛍️', '🏷️', '🎁', '🛒', '✨'],
+	food: ['🍽️', '🍕', '🍻', '☕', '⭐'],
+	service: ['🔧', '✏️', '📋', '📞', '✅'],
+	health: ['🏥', '❤️', '🌼', '📞', '✨'],
+	education: ['📚', '✏️', '🎓', '⭐', '📋'],
+	religion: ['🕊️', '✨', '🎶', '❤️', '⭐'],
+	public: ['🏛️', '📋', '🏢', '📍', '🗺️'],
+	recreation: ['🌳', '🌼', '⚽', '🎈', '✨'],
+	meeting_point: ['📍', '💬', '❤️', '🗺️', '✨']
 };
 
 function categoryMood(category: Category): Omit<Mood, 'onAccent'> {
@@ -98,8 +104,15 @@ export function moodFor(filter: PlaceFilter): Mood | null {
 	return { ...mood, onAccent: textOn(mood.accent) };
 }
 
-/** Época de Natal (1º de dezembro a 6 de janeiro, Dia de Reis): a caixa do topo "veste" uma touca. */
-export function isChristmasSeason(date: Date): boolean {
+export type FestiveSeason = 'christmas' | 'newYear';
+
+/**
+ * Enfeites da época: Natal de 1º a 25 de dezembro (touca, árvore, Papai Noel); Réveillon de 26 de dezembro a
+ * 6 de janeiro, Dia de Reis (chapéu de festa, taças, 🥳). Fora disso, nenhum.
+ */
+export function festiveSeason(date: Date): FestiveSeason | null {
 	const month = date.getMonth();
-	return month === 11 || (month === 0 && date.getDate() <= 6);
+	const day = date.getDate();
+	if (month === 11) return day <= 25 ? 'christmas' : 'newYear';
+	return month === 0 && day <= 6 ? 'newYear' : null;
 }

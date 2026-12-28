@@ -77,6 +77,8 @@ Os eventos pesquisados (com link de fonte) ficam em `prisma/seed.ts` e em arquiv
 em Toda BH). Rodar de novo não duplica. A mesma atração várias vezes na mesma semana vira um evento só, com
 "Também em 16/12, 17/12..." na descrição.
 Evento de uma área = marcado nela (`areaId`) ou num local (`placeId`) que fica nela.
+Horário: `T00:00:00-03:00` = horário não informado (o site mostra só a data); evento à meia-noite de verdade
+(missa da virada etc.) vai com `T00:00:01-03:00`.
 
 Pesquisa feita por outra IA (ChatGPT etc.) passa antes pelo verificador:
 `npm run check:events -- pesquisa.md --sections 1,2 --out scripts/events-research/<data>-<fonte>.json --report relatorio.md`

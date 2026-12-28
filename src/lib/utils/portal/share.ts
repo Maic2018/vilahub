@@ -40,7 +40,10 @@ function summarize(text: string, max = SUMMARY_MAX_LENGTH) {
  * 👉 Detalhes e salvar na agenda:
  * https://www.mundalera.com.br/evento/...
  */
-export function eventShareText(event: Pick<CommunityEvent, 'title' | 'description' | 'startsAt' | 'location' | 'place' | 'area'>, url: string) {
+// Do local e da área só o nome importa: o balão do mapa (que não tem o evento inteiro) também usa.
+type ShareableEvent = Pick<CommunityEvent, 'title' | 'description' | 'startsAt' | 'location'> & { place: { name: string } | null; area: { name: string } | null };
+
+export function eventShareText(event: ShareableEvent, url: string) {
 	const date = eventLongDate(event.startsAt, { year: false });
 	const place = [event.place?.name, event.location].filter(Boolean).join(', ');
 	const where = [place, event.area && (place ? `(${event.area.name})` : event.area.name)].filter(Boolean).join(' ');

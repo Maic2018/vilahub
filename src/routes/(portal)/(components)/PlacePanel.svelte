@@ -1,4 +1,6 @@
 <script lang="ts">
+	import Art from '$lib/illustrations/Art.svelte';
+	import ArtLabel from '$lib/illustrations/ArtLabel.svelte';
 	import type { AreaSummary } from '$lib/types/portal/areas';
 	import type { MapPoint, Place } from '$lib/types/portal/places';
 	import type { Street } from '$lib/types/portal/streets';
@@ -92,7 +94,7 @@
 					panel.mode === mode.key ? 'bg-white text-indigo-700 shadow-sm' : 'text-gray-600 hover:text-gray-900'
 				]}
 			>
-				{mode.label}
+				<ArtLabel label={mode.label} />
 			</button>
 		{/each}
 	</div>
@@ -112,7 +114,7 @@
 	{#if panel.mode === 'new'}
 		<div class="flex items-center justify-between gap-2 rounded-lg bg-indigo-50 px-3 py-2 text-xs text-indigo-900">
 			{#if panel.location}
-				<span>📍 Local marcado no mapa. Arraste o pino para ajustar.</span>
+				<span><Art emoji="📍" /> Local marcado no mapa. Arraste o pino para ajustar.</span>
 				<button
 					type="button"
 					onclick={() => ((panel = { ...panel, location: null }), (locationMessage = ''))}
@@ -128,7 +130,7 @@
 					disabled={locating}
 					class="shrink-0 rounded-full bg-indigo-600 px-3 py-1.5 font-medium text-white hover:bg-indigo-700 disabled:opacity-60"
 				>
-					{locating ? 'Localizando…' : '📍 Estou aqui'}
+					{#if locating}Localizando…{:else}<Art emoji="📍" /> Estou aqui{/if}
 				</button>
 			{/if}
 		</div>

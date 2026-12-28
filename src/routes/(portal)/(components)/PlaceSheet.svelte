@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Art from '$lib/illustrations/Art.svelte';
 	import { fly } from 'svelte/transition';
 	import type { Place } from '$lib/types/portal/places';
 	import { CATEGORIES, directionsLink, whatsappLink } from '$lib/utils/portal/places';
@@ -83,12 +84,12 @@
 
 		<div class="mt-3 flex gap-2 overflow-x-auto pb-1">
 			{#if place.whatsapp}
-				<a href={whatsappLink(place.whatsapp)} target="_blank" rel="noopener" {...contact('whatsapp')} class="action bg-[#25d366] text-white">💬 WhatsApp</a>
+				<a href={whatsappLink(place.whatsapp)} target="_blank" rel="noopener" {...contact('whatsapp')} class="action bg-[#25d366] text-white"><Art emoji="💬" /> WhatsApp</a>
 			{/if}
 			{#if phoneDigits}
-				<a href="tel:{phoneDigits}" {...contact('phone')} class="action bg-indigo-600 text-white">📞 Ligar</a>
+				<a href="tel:{phoneDigits}" {...contact('phone')} class="action bg-indigo-600 text-white"><Art emoji="📞" /> Ligar</a>
 			{/if}
-			<a href={directionsLink(place)} target="_blank" rel="noopener" {...contact('directions')} class="action bg-gray-100 text-gray-800">🧭 Como chegar</a>
+			<a href={directionsLink(place)} target="_blank" rel="noopener" {...contact('directions')} class="action bg-gray-100 text-gray-800"><Art emoji="🧭" /> Como chegar</a>
 			<ShareButton
 				title={place.name}
 				content={{ type: 'place', id: place.id }}
@@ -102,7 +103,7 @@
 			<p class="mt-3 text-sm whitespace-pre-line text-gray-700">{place.description}</p>
 		{/if}
 		{#if place.address}
-			<p class="mt-2 text-sm text-gray-500">📍 {place.address}</p>
+			<p class="mt-2 text-sm text-gray-500"><Art emoji="📍" /> {place.address}</p>
 		{/if}
 
 		<button type="button" onclick={() => onsuggestedit(place)} class="mt-3 text-xs text-gray-500 underline hover:text-gray-800">

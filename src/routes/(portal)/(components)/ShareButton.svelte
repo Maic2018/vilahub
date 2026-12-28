@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Art from '$lib/illustrations/Art.svelte';
 	import { whatsappShareUrl } from '$lib/utils/portal/share';
 	import { track, trackAttributes } from '$lib/analytics/posthog';
 
@@ -52,7 +53,7 @@
 
 <!-- Só no celular (navegador ou app instalado): é lá que se manda para o WhatsApp. -->
 <span class="shrink-0 sm:hidden">
-	<button type="button" onclick={share} aria-expanded={menuOpen} class={className}>📤 Compartilhar</button>
+	<button type="button" onclick={share} aria-expanded={menuOpen} class={className}><Art emoji="📤" /> Compartilhar</button>
 	{#if menuOpen}
 		<!-- Sem a tela de compartilhar do aparelho: menu que sobe de baixo (fixo, para não ser cortado por listas que rolam). -->
 		<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
@@ -62,10 +63,10 @@
 		>
 			<p class="border-b border-gray-100 px-4 py-3 text-sm font-medium text-gray-500">Compartilhar “{title}”</p>
 			<a href={whatsappShareUrl(text)} target="_blank" rel="noopener" {...trackAttributes('share_completed', shared('whatsapp'))} onclick={() => (menuOpen = false)} class="flex items-center gap-3 px-4 py-3.5 text-gray-800 active:bg-gray-50">
-				<span class="flex h-8 w-8 items-center justify-center rounded-full bg-[#25d366] text-white">💬</span> Enviar no WhatsApp
+				<span class="flex h-8 w-8 items-center justify-center rounded-full bg-[#25d366] text-white"><Art emoji="💬" class="h-5 w-5" /></span> Enviar no WhatsApp
 			</a>
 			<button type="button" onclick={copy} class="flex w-full items-center gap-3 border-t border-gray-100 px-4 py-3.5 text-left text-gray-800 active:bg-gray-50">
-				<span class="flex h-8 w-8 items-center justify-center rounded-full bg-gray-100">{copied ? '✅' : '📋'}</span>
+				<span class="flex h-8 w-8 items-center justify-center rounded-full bg-gray-100"><Art emoji={copied ? '✅' : '📋'} class="h-5 w-5" /></span>
 				{copied ? 'Mensagem copiada!' : 'Copiar mensagem'}
 			</button>
 		</div>
