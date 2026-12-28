@@ -49,6 +49,7 @@ test('sitemap lista páginas fixas, áreas com pontos e pontos', () => {
 		'/lugares',
 		'/lugares/por-tipo',
 		'/mural',
+		'/reveillon',
 		'/sobre',
 		'/contato',
 		'/lugares/betania',

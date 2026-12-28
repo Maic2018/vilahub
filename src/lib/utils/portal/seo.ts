@@ -119,6 +119,7 @@ export function sitemapPaths(places: Place[], areaSlugs: string[], muralSlugs: s
 		'/lugares',
 		'/lugares/por-tipo',
 		'/mural',
+		'/reveillon',
 		'/sobre',
 		'/contato',
 		...areaSlugs.map(areaPath),

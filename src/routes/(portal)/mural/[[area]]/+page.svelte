@@ -16,7 +16,7 @@
 	import ShareButton from '../../(components)/ShareButton.svelte';
 	import { eventShareText, shareLink } from '$lib/utils/portal/share';
 	import { onMount, untrack } from 'svelte';
-	import { moodFor } from '$lib/utils/portal/moods';
+	import { festiveSeason, moodFor } from '$lib/utils/portal/moods';
 	import { fade } from 'svelte/transition';
 	import SeasonFinger from '$lib/components/SeasonFinger.svelte';
 	import {
@@ -34,6 +34,7 @@
 	import { track, trackAttributes } from '$lib/analytics/posthog';
 
 	let { data }: PageProps = $props();
+	const season = festiveSeason(new Date());
 
 	// Celular: as abas de período não cabem e a fileira rola para o lado. O dedo da época mostra que dá para
 	// arrastar (só se a fileira passar da tela), até a pessoa tocar ou rolar a fileira, ou por 10 s.
@@ -186,6 +187,17 @@
 		</div>
 		<a href="/?area={data.slug}" class="shrink-0 max-sm:app:hidden rounded-full bg-white px-3 py-1.5 text-sm font-medium text-gray-700 ring-1 ring-gray-200 hover:bg-gray-100"><Art emoji="🗺️" /> Mapa</a>
 	</header>
+
+	<!-- Época do Réveillon (26/12 a 06/01): atalho para a página da virada. -->
+	{#if season === 'newYear'}
+		<a
+			href="/reveillon"
+			onclick={() => track('reveillon_link_clicked', { surface: 'mural' })}
+			class="block rounded-xl bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-800 ring-1 ring-amber-200 hover:bg-amber-100"
+		>
+			<Art emoji="🥂" /> Réveillon em BH: a virada dia a dia e onde ver os fogos <span aria-hidden="true">→</span>
+		</a>
+	{/if}
 
 	<input
 		type="search"

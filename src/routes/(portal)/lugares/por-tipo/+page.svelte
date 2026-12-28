@@ -68,7 +68,7 @@
 					{@const mood = moodFor(theme)}
 					<li>
 						<a
-							href={eventThemeMapPath(theme)}
+							href={theme === 'newYear' ? '/reveillon' : eventThemeMapPath(theme)}
 							style:background={mood?.card}
 							class="flex items-center gap-3 rounded-2xl p-4 shadow-sm ring-1 ring-gray-900/5 transition-transform hover:-translate-y-0.5 sm:flex-col sm:items-start"
 						>

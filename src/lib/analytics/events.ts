@@ -4,7 +4,7 @@ import type { Category, PlaceFilter, EventTheme } from '$lib/types/portal/places
 import type { EventPeriod } from '$lib/types/portal/events';
 
 /** Onde, na tela, a ação aconteceu (o mesmo botão existe em vários lugares). */
-export type Surface = 'map_popup' | 'map_sheet' | 'place_page' | 'mural' | 'event_page';
+export type Surface = 'map_popup' | 'map_sheet' | 'place_page' | 'mural' | 'event_page' | 'reveillon';
 
 export interface AnalyticsEvents {
 	// --- Navegação ---
@@ -18,6 +18,8 @@ export interface AnalyticsEvents {
 	map_filter_changed: { filter: PlaceFilter; previous_filter: PlaceFilter; area: string };
 	/** "+N filtros" no computador. */
 	map_filters_expanded: { expanded: boolean };
+	/** Atalho "🥂 Réveillon em BH" (só na época, 26/12 a 06/01) para a página /reveillon. */
+	reveillon_link_clicked: { surface: 'map' | 'mural' };
 	/** Celular: botão Filtros (no lugar do Todos) abriu o modal com todos os filtros. */
 	map_filters_modal_opened: { filter: string };
 	/** Busca por nome no mapa (enviada quando a pessoa para de digitar). */

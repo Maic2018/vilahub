@@ -365,8 +365,6 @@
 			class="pointer-events-auto relative isolate rounded-2xl bg-white/95 p-3 shadow-xl ring-1 shadow-gray-900/10 ring-gray-900/5 backdrop-blur sm:p-4"
 		>
 			{#if season}<div class={[compact && 'max-sm:hidden']}>{#if season === 'christmas'}<ChristmasTree />{:else}<ChristmasTree><ChampagneToast /></ChristmasTree>{/if}</div>{/if}
-			<!-- Réveillon: espumante estourando no espaço livre ao lado do nome (só em telas largas, atrás do conteúdo). -->
-			{#if season === 'newYear'}<div aria-hidden="true" class="pointer-events-none absolute top-12 left-[55%] -z-10 hidden h-20 w-24 md:block"><ChampagnePop /></div>{/if}
 			{#if mood}
 				<!-- Enfeite do filtro: atrás do conteúdo (isolate + -z-10), sem receber cliques nem ser lido. -->
 				{#key filter}
@@ -407,8 +405,9 @@
 					</p>
 				</div>
 
+				<div class="flex shrink-0 flex-col items-center gap-1">
 				<!-- No app instalado, Mural e Sugerir ficam na barra de baixo. -->
-				<div class="flex shrink-0 gap-2 max-sm:app:hidden">
+				<div class="flex gap-2 max-sm:app:hidden">
 					<a
 						href={muralPath(data.slug)}
 						aria-label="Mural de eventos"
@@ -425,6 +424,10 @@
 						<span aria-hidden="true" class="font-bold">+</span> <span class="max-[380px]:hidden sm:hidden">Ponto</span><span class="hidden sm:inline">Sugerir ponto</span>
 					</button>
 				</div>
+				<!-- Réveillon: espumante estourando embaixo dos botões, no espaço dele (não cobre o nome, o "voltar para"
+				     nem os atalhos, qualquer que seja o tamanho do nome da área). Só em telas largas. -->
+				{#if season === 'newYear'}<div aria-hidden="true" class="pointer-events-none hidden h-16 w-20 md:block"><ChampagnePop /></div>{/if}
+				</div>
 			</div>
 
 			<!-- Fora da coluna do nome: com a largura toda da caixa, o texto não é cortado ao lado dos botões. -->
@@ -439,6 +442,16 @@
 				<span class="truncate max-sm:hidden">Agenda de eventos {agenda.label}{agenda.nearby ? ', perto de você' : ''}</span>
 				<span aria-hidden="true">→</span>
 			</a>
+			<!-- Época do Réveillon (26/12 a 06/01): atalho para a página da virada. -->
+			{#if season === 'newYear'}
+				<a
+					href="/reveillon"
+					onclick={() => track('reveillon_link_clicked', { surface: 'map' })}
+					class={['mt-2 inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-sm font-semibold text-amber-800 hover:bg-amber-200', compact && 'max-sm:hidden']}
+				>
+					<Art emoji="🥂" /> Réveillon em BH <span aria-hidden="true">→</span>
+				</a>
+			{/if}
 
 			<div class="mt-2 flex gap-2 sm:mt-3">
 				<input
