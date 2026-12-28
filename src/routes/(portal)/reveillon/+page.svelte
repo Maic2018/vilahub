@@ -24,9 +24,9 @@
 	});
 	const dayNote = (key: string) => (key.endsWith('-12-31') ? 'Véspera · virada do ano' : key.endsWith('-01-01') ? 'Ano-Novo' : null);
 
-	const title = $derived(`Réveillon ${data.year} em BH: festas, shows e onde ver os fogos`);
+	const title = $derived(`Réveillon ${data.year} em BH: virada do ano, festas, shows e onde ver os fogos`);
 	const description = $derived(
-		`Agenda do Réveillon ${data.year} em Belo Horizonte: ${data.events.length} festas, shows, missas e eventos da virada, e ${data.spots.length} lugares para ver os fogos.`
+		`Onde passar a virada ${data.year - 1}/${data.year} em BH: ${data.events.length} festas, shows, missas e eventos do Réveillon em Belo Horizonte e ${data.spots.length} lugares para ver os fogos.`
 	);
 </script>
 
@@ -35,11 +35,11 @@
 <main class="mx-auto min-h-dvh max-w-3xl space-y-6 bg-gray-50 p-4">
 	<header class="space-y-3">
 		<BrandMark />
-		<p class="text-sm font-semibold text-amber-700"><Art emoji="🥂" /> Réveillon {data.year}</p>
+		<p class="text-sm font-semibold text-amber-700"><Art emoji="🥂" /> Virada {data.year - 1}/{data.year}</p>
 		<h1 class="font-poster text-3xl leading-tight text-gray-900 sm:text-4xl">Réveillon {data.year} em BH</h1>
 		<p class="max-w-prose text-gray-700">
-			Onde passar a virada em Belo Horizonte: festas, shows, bailes, missas de Ano-Novo e os lugares com vista para os fogos, com data,
-			horário, endereço e o link da fonte.
+			Onde passar a virada do ano em Belo Horizonte: festas de Réveillon, shows, bailes, missas de Ano-Novo e os lugares com vista
+			para os fogos, com data, horário, endereço e o link da fonte.
 		</p>
 		<div class="flex flex-wrap gap-2">
 			<a href="/?filtro=reveillon" class="rounded-full bg-amber-700 px-4 py-2 text-sm font-bold text-white hover:bg-amber-800"><Art emoji="🗺️" /> Ver no mapa</a>
@@ -50,7 +50,7 @@
 	</header>
 
 	<section class="space-y-5" aria-labelledby="reveillon-eventos">
-		<h2 id="reveillon-eventos" class="text-xl font-bold text-gray-900">Festas e eventos da virada</h2>
+		<h2 id="reveillon-eventos" class="text-xl font-bold text-gray-900">Onde passar a virada em BH: festas e eventos</h2>
 		{#each days as day (day.key)}
 			<div class="space-y-2">
 				<h3 class="flex items-baseline gap-2 text-sm font-bold text-gray-500 uppercase">
