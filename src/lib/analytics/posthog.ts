@@ -6,6 +6,7 @@ import { browser, dev } from '$app/environment';
 import { env } from '$env/dynamic/public';
 import type posthogType from 'posthog-js';
 import type { AnalyticsEvent, AnalyticsEvents } from './events';
+import { readVisitLog, registerVisit, writeVisitLog } from './visits';
 
 type PostHog = typeof posthogType;
 
@@ -45,8 +46,10 @@ export function initAnalytics(): Promise<PostHog | null> {
 			disable_surveys: true,
 			// Sem cookie: o identificador anônimo fica só no localStorage do aparelho (para ligar as visitas da mesma pessoa).
 			persistence: 'localStorage',
-			// Sem login no app: as pessoas são anônimas, sem perfil.
-			person_profiles: 'identified_only',
+			// Sem login: um perfil anônimo por aparelho (sem nome, e-mail nem IP), para ver quem volta (Lifecycle,
+			// retenção por origem/bairro, grupos como "voltou 3+ vezes"). O PostHog guarda sozinho no perfil a
+			// primeira origem ($initial_referring_domain, $initial_utm_source) e a primeira página ($initial_pathname).
+			person_profiles: 'always',
 			// Corta o IP, o endereço completo de onde a pessoa veio e os ids de anúncio; ficam só o domínio de origem e as UTMs.
 			before_send: stripExtraData,
 			debug: false
@@ -55,6 +58,7 @@ export function initAnalytics(): Promise<PostHog | null> {
 		posthog.register({ app_installed: isInstalledApp(), $geoip_disable: true });
 		client = posthog;
 		for (const [event, properties] of queue.splice(0)) posthog.capture(event, properties);
+		watchInstall(posthog);
 		return posthog;
 	});
 	return loading;
@@ -65,9 +69,48 @@ export function track<E extends AnalyticsEvent>(event: E, ...[properties]: Analy
 	capture(event, (properties ?? {}) as Record<string, unknown>);
 }
 
-/** Página vista (chamado a cada navegação pelo layout). */
+/**
+ * Página vista (chamado a cada navegação pelo layout). Conta também a visita do aparelho: número da visita,
+ * se voltou e há quantos dias veio da última vez vão nesta página e em todos os eventos seguintes.
+ */
 export function trackPageview(properties: Record<string, unknown>) {
-	capture('$pageview', properties);
+	if (!analyticsEnabled()) return;
+	const { log, info } = registerVisit(readVisitLog(localStorage));
+	writeVisitLog(localStorage, log);
+	const visit = { visit_number: info.visit_number, returning: info.returning, days_since_last_visit: info.days_since_last_visit };
+	capture('$pageview', { ...properties, ...visit });
+	initAnalytics().then((posthog) => {
+		if (!posthog) return;
+		posthog.register(visit);
+		if (!info.new_visit) return;
+		// Perfil: a cada visita, a contagem e o último bairro; só na primeira, a data e o bairro em que entrou.
+		posthog.setPersonProperties(
+			{ visit_count: info.visit_number, last_visit_date: new Date().toISOString().slice(0, 10), last_area: properties.area ?? null, app_installed: isInstalledApp() },
+			{ first_visit_date: info.first_visit_date, first_area: properties.area ?? null, first_route: properties.route ?? null }
+		);
+	});
+}
+
+const APP_OPENED_KEY = 'mundalera_app_opened';
+
+/**
+ * Instalação do app: no Android/Chrome o navegador avisa (appinstalled); no iPhone não há aviso, então conta a
+ * primeira vez que o site abre como app instalado (tela inicial). Uma vez por aparelho.
+ */
+function watchInstall(posthog: PostHog) {
+	addEventListener('appinstalled', () => {
+		posthog.capture('app_installed', { via: 'browser_prompt' });
+		posthog.setPersonProperties({ app_installed: true });
+	});
+	if (!isInstalledApp()) return;
+	try {
+		if (localStorage.getItem(APP_OPENED_KEY)) return;
+		localStorage.setItem(APP_OPENED_KEY, new Date().toISOString());
+	} catch {
+		return;
+	}
+	posthog.capture('app_first_opened_installed', {});
+	posthog.setPersonProperties({ app_installed: true }, { app_installed_date: new Date().toISOString().slice(0, 10) });
 }
 
 /** Propriedades que vão junto em todos os eventos dali em diante (ex.: bairro aberto). */

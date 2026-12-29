@@ -93,6 +93,12 @@ export interface AnalyticsEvents {
 	event_suggestion_submitted: { success: boolean; error?: string; neighborhood: string; has_place: boolean; has_time: boolean };
 	contact_submitted: { success: boolean; error?: string; kind: string; left_contact: boolean };
 
+	// --- App instalado (enviados por posthog.ts) ---
+	/** Android/Chrome: a pessoa aceitou instalar. */
+	app_installed: { via: 'browser_prompt' };
+	/** Primeira vez que o site abre como app da tela inicial neste aparelho (pega também o iPhone). */
+	app_first_opened_installed: Record<string, never>;
+
 	// --- Instalar o app (iPhone) ---
 	install_hint_shown: Record<string, never>;
 	install_hint_guide_opened: Record<string, never>;
