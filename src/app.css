@@ -129,3 +129,8 @@ body {
 		mask-image: linear-gradient(to right, transparent, #000 0.75rem, #000 calc(100% - 2.5rem), transparent);
 	}
 }
+
+/* Alfinetes são imagens: segurar o dedo neles no iPhone não deve oferecer "Salvar imagem". */
+.leaflet-marker-icon {
+	-webkit-touch-callout: none;
+}

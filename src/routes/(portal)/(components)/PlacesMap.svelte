@@ -6,6 +6,7 @@
 	import type { MapEvent } from '$lib/types/portal/events';
 	import type { Category, EventTheme, MapPoint, Place, PlaceDot } from '$lib/types/portal/places';
 	import { artHtml } from '$lib/illustrations/art';
+	import { dropPinUrl, roundPinUrl } from '$lib/illustrations/pins';
 	import { EVENT_THEMES } from '$lib/utils/portal/eventThemes';
 	import { formatEventDate } from '$lib/utils/portal/events';
 	import { AREA_KINDS } from '$lib/utils/portal/areas';
@@ -97,7 +98,7 @@
 		placesById.set(place.id, place);
 		const existing = markersById.get(place.id);
 		if (existing) return existing;
-		const created = L.marker([place.latitude, place.longitude], { icon: pin(L, place.category), title: place.name });
+		const created = L.marker([place.latitude, place.longitude], { icon: pin(L, place.category), title: place.name, alt: place.name });
 		const sheet = untrack(() => onplaceselect);
 		if (sheet && isPhone()) {
 			created.on('click', (event) => {
@@ -168,23 +169,37 @@
 		spider = opened;
 	}
 
-	$effect(() => {
-		if (!map || !leaflet) return;
-		const L = leaflet;
-		const leafletMap = map;
+	const groups = $derived(groupSameSpot(visiblePlaces));
+	const groupKey = (group: Place[]) => group.map((place) => place.id).join('|');
+
+	// Só ficam no mapa os alfinetes da região visível e meia tela em volta (arrastar não mostra buracos):
+	// cada um é uma camada que o celular move a cada quadro.
+	const VIEW_PADDING = 0.5;
+
+	function syncMarkers(L: typeof Leaflet, leafletMap: Leaflet.Map) {
+		const bounds = leafletMap.getBounds().pad(VIEW_PADDING);
 		const keep = new Set<Leaflet.Marker>();
-		for (const group of groupSameSpot(visiblePlaces)) {
+		// Grupo aberto que continua na tela fica aberto (a cidade toda recarrega os pontos a cada movimento).
+		if (spider && !groups.some((group) => group.length > 1 && groupKey(group) === spider?.key)) collapse();
+		for (const group of groups) {
 			if (group.length === 1) {
-				const marker = placeMarker(L, leafletMap, group[0]).setLatLng([group[0].latitude, group[0].longitude]);
-				keep.add(marker.addTo(leafletMap));
+				const [place] = group;
+				const position: [number, number] = [place.latitude, place.longitude];
+				if (!bounds.contains(position) && !markersById.get(place.id)?.isPopupOpen()) continue;
+				const marker = placeMarker(L, leafletMap, place);
+				if (!leafletMap.hasLayer(marker)) marker.setLatLng(position).addTo(leafletMap);
+				keep.add(marker);
 				continue;
 			}
-			const key = group.map((place) => place.id).join('|');
+			for (const place of group) placesById.set(place.id, place);
+			const key = groupKey(group);
+			const latitude = group.reduce((sum, place) => sum + place.latitude, 0) / group.length;
+			const longitude = group.reduce((sum, place) => sum + place.longitude, 0) / group.length;
+			if (!bounds.contains([latitude, longitude]) && spider?.key !== key) continue;
 			let stack = stacksByKey.get(key);
 			if (!stack) {
-				const latitude = group.reduce((sum, place) => sum + place.latitude, 0) / group.length;
-				const longitude = group.reduce((sum, place) => sum + place.longitude, 0) / group.length;
-				const created = L.marker([latitude, longitude], { icon: stackPin(L, group), title: `${group.length} lugares neste endereço` });
+				const title = `${group.length} lugares neste endereço`;
+				const created = L.marker([latitude, longitude], { icon: stackPin(L, group), title });
 				created.on('click', (event) => {
 					L.DomEvent.stopPropagation(event);
 					if (spider?.key === key) return collapse();
@@ -199,13 +214,14 @@
 				stacksByKey.set(key, created);
 				stack = created;
 			}
-			for (const place of group) placesById.set(place.id, place);
 			keep.add(stack.addTo(leafletMap));
 		}
-		// Grupo aberto que continua na tela fica aberto (a cidade toda recarrega os pontos a cada movimento).
-		if (spider && !keep.has(spider.stack)) collapse();
 		for (const marker of spider?.members ?? []) keep.add(marker);
 		for (const marker of [...markersById.values(), ...stacksByKey.values()]) if (!keep.has(marker)) marker.remove();
+	}
+
+	$effect(() => {
+		if (map && leaflet) syncMarkers(leaflet, map);
 	});
 
 	// Balão de evento: o mapa anda para ele abrir inteiro abaixo da caixa do topo (que fica por cima do mapa).
@@ -407,6 +423,8 @@
 				onviewchange?.({ south: bounds.getSouth(), west: bounds.getWest(), north: bounds.getNorth(), east: bounds.getEast(), zoom: leafletMap.getZoom() });
 			};
 			leafletMap.on('moveend', reportView);
+			// Registrado antes de qualquer once('moveend'): quem voa até um ponto já encontra o alfinete no mapa.
+			leafletMap.on('moveend', () => untrack(() => syncMarkers(L, leafletMap)));
 			// Grupo aberto é desenhado em pixels: mudar o zoom ou clicar fora fecha.
 			leafletMap.on('zoomstart', collapse);
 			leafletMap.on('click', () => {
@@ -546,27 +564,33 @@
 		onsuggestedit(place);
 	}
 
+	// Um ícone por categoria, usado por todos os alfinetes dela.
+	const iconsByCategory = new Map<Category, Leaflet.Icon>();
+
 	function pin(L: typeof Leaflet, category: Category) {
-		const { color, emoji } = CATEGORIES[category];
-		return L.divIcon({
-			className: '',
-			html: `<div class="flex h-9 w-9 items-center justify-center rounded-full border-[3px] bg-white shadow-md" style="border-color:${color}">${artHtml(emoji, 'h-6 w-6')}</div>`,
-			iconSize: [36, 36],
-			iconAnchor: [18, 18],
-			popupAnchor: [0, -18]
-		});
+		let icon = iconsByCategory.get(category);
+		if (!icon) {
+			const { color, emoji } = CATEGORIES[category];
+			icon = L.icon({ iconUrl: roundPinUrl(emoji, color), iconSize: [44, 44], iconAnchor: [22, 22], popupAnchor: [0, -18] });
+			iconsByCategory.set(category, icon);
+		}
+		return icon;
 	}
+
+	const pinWithBadge = (url: string, width: number, height: number, badge: string) =>
+		`<img src="${url}" width="${width}" height="${height}" alt="" class="block max-w-none" />${badge}`;
 
 	// Ícone do prédio: a categoria, se todos forem iguais; senão um prédio. O número diz quantos lugares tem ali.
 	function stackPin(L: typeof Leaflet, group: Place[]) {
 		const [first] = group;
 		const same = group.every((place) => place.category === first.category);
 		const { color, emoji } = same ? CATEGORIES[first.category] : { color: '#1e1240', emoji: '🏢' };
+		const badge = `<span class="absolute -top-0.5 -right-0.5 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-white bg-magenta px-1 text-[11px] leading-none font-bold text-white">${group.length}</span>`;
 		return L.divIcon({
 			className: '',
-			html: `<div class="relative flex h-10 w-10 items-center justify-center rounded-full border-[3px] bg-white shadow-md ring-2 ring-white/60" style="border-color:${color}">${artHtml(emoji, 'h-6 w-6')}<span class="absolute -top-1.5 -right-1.5 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-white bg-magenta px-1 text-[11px] leading-none font-bold text-white">${group.length}</span></div>`,
-			iconSize: [40, 40],
-			iconAnchor: [20, 20]
+			html: pinWithBadge(roundPinUrl(emoji, color), 48, 48, badge),
+			iconSize: [48, 48],
+			iconAnchor: [24, 24]
 		});
 	}
 
@@ -574,15 +598,15 @@
 	function eventPin(L: typeof Leaflet, theme: EventTheme, count: number) {
 		const { color, emoji } = EVENT_THEMES[theme];
 		const badge = count > 1
-			? `<span class="absolute -top-2 -right-2 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-white bg-gray-900 px-1 text-[11px] leading-none font-bold text-white">${count}</span>`
+			? `<span class="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-white bg-gray-900 px-1 text-[11px] leading-none font-bold text-white">${count}</span>`
 			: '';
 		return L.divIcon({
 			className: '',
-			html: `<div class="relative h-10 w-10"><div class="absolute inset-0 rotate-45 rounded-full rounded-br-none border-2 border-white shadow-lg" style="background:${color}"></div><div class="absolute inset-1 flex items-center justify-center rounded-full bg-white">${artHtml(emoji, 'h-6 w-6')}</div>${badge}</div>`,
-			iconSize: [40, 40],
+			html: pinWithBadge(dropPinUrl(emoji, color), 48, 56, badge),
+			iconSize: [48, 56],
 			// A ponta da gota (embaixo, no meio) fica no endereço.
-			iconAnchor: [20, 48],
-			popupAnchor: [0, -46]
+			iconAnchor: [24, 52],
+			popupAnchor: [0, -50]
 		});
 	}
 
